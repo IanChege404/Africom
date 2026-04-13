@@ -2,6 +2,8 @@ export '/screens/onbording/views/onbording_screnn.dart';
 export '/screens/auth/views/login_screen.dart';
 export '/screens/auth/views/password_recovery_screen.dart';
 export '/screens/auth/views/signup_screen.dart';
+export '/screens/auth/views/otp_screen.dart';
+export '/screens/auth/views/profile_setup_screen.dart';
 
 export '/route/route_constants.dart';
 export '/screens/bookmark/views/bookmark_screen.dart';
@@ -10,6 +12,7 @@ export '/screens/home/views/home_screen.dart';
 export '/screens/kids/views/kids_screen.dart';
 export '/screens/on_sale/views/on_sale_screen.dart';
 export '/screens/product/views/product_details_screen.dart';
+export '/screens/product/views/location_permission_store_availability_screen.dart';
 
 export '/screens/reviews/view/product_reviews_screen.dart';
 export '/screens/reviews/view/reviews_screen.dart';
@@ -43,4 +46,11 @@ export '/screens/profile/views/edit_profile_screen.dart';
 export '/screens/profile/views/help_centre_screen.dart';
 export '/screens/profile/views/support_chat_screen.dart';
 export '/screens/user_info/views/user_info_screen.dart';
+export '/screens/states/views/no_internet_screen.dart';
+export '/screens/states/views/server_error_screen.dart';
+export '/screens/states/views/empty_cart_screen.dart';
+export '/screens/states/views/empty_orders_screen.dart';
+export '/screens/states/views/no_search_results_screen.dart';
+export '/screens/states/views/out_of_stock_screen.dart';
+export '/screens/states/views/no_notifications_screen.dart';
 export '/entry_point.dart';

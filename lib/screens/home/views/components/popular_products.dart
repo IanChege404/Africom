@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:afri_commerce/components/product/product_card.dart';
 import 'package:afri_commerce/models/product_model.dart';
-import 'package:afri_commerce/route/screen_export.dart';
+import 'package:afri_commerce/providers/product_provider.dart';
 
 import '../../../../constants.dart';
 
@@ -46,8 +48,10 @@ class PopularProducts extends StatelessWidget {
                 priceAfetDiscount: demoPopularProducts[index].priceAfetDiscount,
                 dicountpercent: demoPopularProducts[index].dicountpercent,
                 press: () {
-                  Navigator.pushNamed(context, productDetailsScreenRoute,
-                      arguments: index.isEven);
+                  final productId = context
+                      .read<ProductProvider>()
+                      .getProductId(demoPopularProducts[index]);
+                  context.push('/product-details/$productId');
                 },
               ),
             ),

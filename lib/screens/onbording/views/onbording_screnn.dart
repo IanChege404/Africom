@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:afri_commerce/components/dot_indicators.dart';
 import 'package:afri_commerce/constants.dart';
-import 'package:afri_commerce/route/route_constants.dart';
+import 'package:afri_commerce/core/l10n/afri_localizations.dart';
+import 'package:afri_commerce/providers/settings_provider.dart';
 
 import 'components/onbording_content.dart';
 
@@ -44,13 +47,6 @@ class _OnBordingScreenState extends State<OnBordingScreen> {
       description:
           "In particular, Shoplon can pack your orders, and help you seamlessly manage your shipments.",
     ),
-    Onbord(
-      image: "assets/Illustration/Illustration-4.png",
-      imageDarkTheme: "assets/Illustration/Illustration_darkTheme_4.png",
-      title: "Nearby stores",
-      description:
-          "Easily track nearby shops, browse through their items and get information about their prodcuts.",
-    ),
   ];
 
   @override
@@ -67,6 +63,7 @@ class _OnBordingScreenState extends State<OnBordingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AfriLocalizations.of(context);
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -77,10 +74,10 @@ class _OnBordingScreenState extends State<OnBordingScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () {
-                    Navigator.pushNamed(context, logInScreenRoute);
+                    _completeOnboardingAndContinue();
                   },
                   child: Text(
-                    "Skip",
+                    loc.commonSkip,
                     style: TextStyle(
                         color: Theme.of(context).textTheme.bodyLarge!.color),
                   ),
@@ -125,7 +122,7 @@ class _OnBordingScreenState extends State<OnBordingScreen> {
                           _pageController.nextPage(
                               curve: Curves.ease, duration: defaultDuration);
                         } else {
-                          Navigator.pushNamed(context, logInScreenRoute);
+                          _completeOnboardingAndContinue();
                         }
                       },
                       style: ElevatedButton.styleFrom(
@@ -133,8 +130,8 @@ class _OnBordingScreenState extends State<OnBordingScreen> {
                       ),
                       child: SvgPicture.asset(
                         "assets/icons/Arrow - Right.svg",
-                        colorFilter: const ColorFilter.mode(
-                          Colors.white,
+                        colorFilter: ColorFilter.mode(
+                          Theme.of(context).colorScheme.onPrimary,
                           BlendMode.srcIn,
                         ),
                       ),
@@ -148,6 +145,13 @@ class _OnBordingScreenState extends State<OnBordingScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _completeOnboardingAndContinue() async {
+    final settingsProvider = context.read<SettingsProvider>();
+    await settingsProvider.setOnboardingCompleted(true);
+    if (!mounted) return;
+    context.go('/login');
   }
 }
 

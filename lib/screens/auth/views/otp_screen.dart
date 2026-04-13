@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:pinput/pinput.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/core/l10n/afri_localizations.dart';
 import 'package:afri_commerce/providers/auth_provider.dart';
-import 'package:afri_commerce/route/route_constants.dart';
+import 'package:afri_commerce/providers/user_provider.dart';
+import 'package:afri_commerce/screens/auth/views/components/otp_input_field.dart';
 
 class OtpScreen extends StatefulWidget {
   const OtpScreen({super.key});
@@ -15,6 +18,7 @@ class OtpScreen extends StatefulWidget {
 class _OtpScreenState extends State<OtpScreen> {
   final TextEditingController _otpController = TextEditingController();
   late FocusNode _focusNode;
+  bool _shakeOtp = false;
 
   @override
   void initState() {
@@ -36,12 +40,13 @@ class _OtpScreenState extends State<OtpScreen> {
   @override
   Widget build(BuildContext context) {
     final Size size = MediaQuery.of(context).size;
+    final loc = AfriLocalizations.of(context);
 
     return Consumer<AuthProvider>(
       builder: (context, authProvider, _) {
         return Scaffold(
           appBar: AppBar(
-            title: const Text("Verify OTP"),
+            title: Text(loc.verifyOtpTitle),
             centerTitle: true,
           ),
           body: SingleChildScrollView(
@@ -53,7 +58,7 @@ class _OtpScreenState extends State<OtpScreen> {
                   SizedBox(height: size.height * 0.1),
                   // Header
                   Text(
-                    "Enter Verification Code",
+                    loc.verifyOtpTitle,
                     style: Theme.of(context).textTheme.headlineSmall,
                     textAlign: TextAlign.center,
                   ),
@@ -65,66 +70,20 @@ class _OtpScreenState extends State<OtpScreen> {
                   ),
                   const SizedBox(height: defaultPadding * 2),
 
-                  // OTP Input Field using Pinput
-                  Pinput(
-                    focusNode: _focusNode,
-                    controller: _otpController,
-                    length: 6,
-                    defaultPinTheme: PinTheme(
-                      width: 56,
-                      height: 56,
-                      textStyle: Theme.of(context).textTheme.headlineSmall!,
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: Theme.of(context)
-                                  .inputDecorationTheme
-                                  .enabledBorder
-                                  ?.borderSide
-                                  .color ??
-                              Colors.grey,
-                        ),
-                        borderRadius:
-                            BorderRadius.circular(defaultBorderRadious),
-                      ),
+                  AnimatedSlide(
+                    duration: const Duration(milliseconds: 110),
+                    curve: Curves.easeInOut,
+                    offset: _shakeOtp ? const Offset(0.03, 0) : Offset.zero,
+                    child: OtpInputField(
+                      focusNode: _focusNode,
+                      controller: _otpController,
+                      onCompleted: (pin) {
+                        if (pin.length == 6) {
+                          _verifyOtp(context, authProvider, pin);
+                        }
+                      },
+                      onChanged: (_) => setState(() {}),
                     ),
-                    focusedPinTheme: PinTheme(
-                      width: 56,
-                      height: 56,
-                      textStyle: Theme.of(context).textTheme.headlineSmall!,
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: Theme.of(context).primaryColor,
-                          width: 2,
-                        ),
-                        borderRadius:
-                            BorderRadius.circular(defaultBorderRadious),
-                      ),
-                    ),
-                    submittedPinTheme: PinTheme(
-                      width: 56,
-                      height: 56,
-                      textStyle: Theme.of(context).textTheme.headlineSmall!,
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .primaryColor
-                            .withValues(alpha: 0.1),
-                        border: Border.all(
-                          color: Theme.of(context).primaryColor,
-                        ),
-                        borderRadius:
-                            BorderRadius.circular(defaultBorderRadious),
-                      ),
-                    ),
-                    onCompleted: (pin) {
-                      if (pin.length == 6) {
-                        _verifyOtp(context, authProvider, pin);
-                      }
-                    },
-                    showCursor: true,
-                    onChanged: (value) {
-                      // Update UI if needed
-                      setState(() {});
-                    },
                   ),
 
                   const SizedBox(height: defaultPadding),
@@ -201,7 +160,7 @@ class _OtpScreenState extends State<OtpScreen> {
                                 ),
                               ),
                             )
-                          : const Text("Verify"),
+                          : Text(loc.verifyOtpTitle),
                     ),
                   ),
                 ],
@@ -219,14 +178,30 @@ class _OtpScreenState extends State<OtpScreen> {
 
     if (!mounted) return;
 
+    if (authProvider.phoneChangeVerified) {
+      final updatedPhone = authProvider.user?.phone;
+      if (updatedPhone != null && updatedPhone.isNotEmpty) {
+        await context.read<UserProvider>().verifyPhone(updatedPhone);
+      }
+      authProvider.consumePhoneChangeVerification();
+      if (!mounted) return;
+      context.pop(true);
+      return;
+    }
+
     if (authProvider.isAuthenticated) {
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        entryPointScreenRoute,
-        (route) => false,
-      );
+      context.go('/');
     } else if (authProvider.error != null) {
-      // Error is already displayed in the UI
+      HapticFeedback.heavyImpact();
+      setState(() {
+        _shakeOtp = true;
+      });
+      await Future.delayed(const Duration(milliseconds: 120));
+      if (mounted) {
+        setState(() {
+          _shakeOtp = false;
+        });
+      }
       _otpController.clear();
       _focusNode.requestFocus();
     }

@@ -13,6 +13,90 @@ class WalletScreen extends StatefulWidget {
 class _WalletScreenState extends State<WalletScreen> {
   String _selectedFilter = 'All';
 
+  Future<void> _showTopUpSheet(
+    BuildContext context, {
+    required String methodId,
+    required String methodName,
+  }) async {
+    final controller = TextEditingController(text: '1000');
+    final amount = await showModalBottomSheet<double>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: defaultPadding,
+            right: defaultPadding,
+            top: defaultPadding,
+            bottom:
+                MediaQuery.of(sheetContext).viewInsets.bottom + defaultPadding,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Top Up via $methodName',
+                style: Theme.of(sheetContext).textTheme.titleMedium,
+              ),
+              const SizedBox(height: defaultPadding),
+              TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Amount (KES)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: defaultPadding),
+              Wrap(
+                spacing: 8,
+                children: [500, 1000, 2000, 5000]
+                    .map(
+                      (value) => ActionChip(
+                        label: Text('KES $value'),
+                        onPressed: () {
+                          controller.text = value.toString();
+                        },
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: defaultPadding),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    final parsed = double.tryParse(controller.text.trim());
+                    Navigator.pop(sheetContext, parsed);
+                  },
+                  child: const Text('Confirm Top Up'),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (!mounted || amount == null || amount <= 0) {
+      return;
+    }
+
+    await context.read<WalletProvider>().addCredit(
+          amount,
+          'Top-up via $methodName',
+          methodId,
+        );
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Wallet credited with KES ${amount.toStringAsFixed(0)}'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -176,13 +260,10 @@ class _WalletScreenState extends State<WalletScreen> {
                 return Expanded(
                   child: GestureDetector(
                     onTap: () {
-                      // TODO: Navigate to payment flow
-                      debugPrint('Top up via ${method['name']}');
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                              'Top-up via ${method['name']} - Placeholder'),
-                        ),
+                      _showTopUpSheet(
+                        context,
+                        methodId: method['id'] as String,
+                        methodName: method['name'] as String,
                       );
                     },
                     child: Card(

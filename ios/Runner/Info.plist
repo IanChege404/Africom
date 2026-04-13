@@ -50,6 +50,10 @@
 			<string>http</string>
 			<string>https</string>
 		</array>
+		<key>GMSApiKey</key>
+		<string>YOUR_IOS_GOOGLE_MAPS_API_KEY</string>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>We use your location to improve delivery tracking and nearby availability.</string>
 		<key>UIStatusBarHidden</key>
 		<false/>
 	</dict>

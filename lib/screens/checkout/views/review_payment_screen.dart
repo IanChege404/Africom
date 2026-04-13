@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:afri_commerce/constants.dart';
 import 'package:afri_commerce/providers/cart_provider.dart';
 import 'package:afri_commerce/providers/address_provider.dart';
 import 'package:afri_commerce/providers/wallet_provider.dart';
 import 'package:afri_commerce/providers/auth_provider.dart';
-import 'package:afri_commerce/screens/checkout/views/mpesa_processing_screen.dart';
-import 'package:afri_commerce/screens/checkout/views/order_confirmation_screen.dart';
 
 class ReviewPaymentScreen extends StatefulWidget {
   const ReviewPaymentScreen({super.key});
@@ -786,14 +785,12 @@ class _ReviewPaymentScreenState extends State<ReviewPaymentScreen> {
     // Proceed based on payment method
     if (_selectedPaymentMethod == 'mpesa') {
       final cartProvider = context.read<CartProvider>();
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => MPesaProcessingScreen(
-            phone: _mpesaPhoneController.text,
-            amount: cartProvider.total,
-          ),
-        ),
+      context.push(
+        '/checkout/mpesa-processing',
+        extra: {
+          'phone': _mpesaPhoneController.text,
+          'amount': cartProvider.total,
+        },
       );
     } else if (_selectedPaymentMethod == 'cod') {
       // For COD, go directly to confirmation
@@ -806,14 +803,12 @@ class _ReviewPaymentScreenState extends State<ReviewPaymentScreen> {
 
   void _processOrder() {
     // Navigate to confirmation with payment method
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => OrderConfirmationScreen(
-          paymentMethod: _selectedPaymentMethod,
-          success: true,
-        ),
-      ),
+    context.push(
+      '/checkout/confirmation',
+      extra: {
+        'paymentMethod': _selectedPaymentMethod,
+        'success': true,
+      },
     );
   }
 }

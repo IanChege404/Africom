@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/components/network_image_with_loader.dart';
 import 'package:afri_commerce/providers/cart_provider.dart';
 import 'package:afri_commerce/models/cart_item_model.dart';
-import 'package:afri_commerce/screens/checkout/views/address_screen.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -54,22 +55,16 @@ class _CartScreenState extends State<CartScreen> {
                             key: Key(item.id),
                             endActionPane: ActionPane(
                               motion: const ScrollMotion(),
+                              dismissible: DismissiblePane(
+                                onDismissed: () {
+                                  _removeCartItem(context, cartProvider, item);
+                                },
+                              ),
                               children: [
                                 SlidableAction(
                                   onPressed: (context) {
-                                    cartProvider.removeItem(item.id);
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: const Text(
-                                            'Item removed from cart'),
-                                        action: SnackBarAction(
-                                          label: 'Undo',
-                                          onPressed: () {
-                                            cartProvider.addItem(item);
-                                          },
-                                        ),
-                                      ),
-                                    );
+                                    _removeCartItem(
+                                        context, cartProvider, item);
                                   },
                                   backgroundColor:
                                       Theme.of(context).colorScheme.error,
@@ -102,6 +97,25 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
+  void _removeCartItem(
+    BuildContext context,
+    CartProvider cartProvider,
+    CartItem item,
+  ) {
+    cartProvider.removeItem(item.id);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Item removed from cart'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            cartProvider.addItem(item);
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _buildCartItemCard(
     BuildContext context,
     CartItem item,
@@ -120,21 +134,13 @@ class _CartScreenState extends State<CartScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Product Image
-          ClipRRect(
-            borderRadius: BorderRadius.circular(defaultBorderRadious),
-            child: Image.network(
+          SizedBox(
+            width: 100,
+            height: 100,
+            child: NetworkImageWithLoader(
               item.image,
-              width: 100,
-              height: 100,
+              radius: defaultBorderRadious,
               fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  width: 100,
-                  height: 100,
-                  color: Theme.of(context).colorScheme.outline,
-                  child: const Icon(Icons.image_not_supported),
-                );
-              },
             ),
           ),
           const SizedBox(width: defaultPadding),
@@ -388,12 +394,7 @@ class _CartScreenState extends State<CartScreen> {
           // Proceed to Checkout Button
           ElevatedButton(
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const AddressScreen(),
-                ),
-              );
+              context.push('/checkout/address');
             },
             child: const Text('Proceed to Checkout'),
           ),

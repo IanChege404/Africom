@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class LocaleProvider extends ChangeNotifier {
+  static const String _localeKey = 'selected_locale';
   Locale _locale = const Locale('en');
 
   Locale get locale => _locale;
@@ -10,16 +12,24 @@ class LocaleProvider extends ChangeNotifier {
   }
 
   Future<void> _loadLocale() async {
-    // In a real app, load from SharedPreferences or similar
-    // For now, we use English as default
-    _locale = const Locale('en');
-    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedLocale = prefs.getString(_localeKey) ?? 'en';
+      _locale = Locale(savedLocale);
+      notifyListeners();
+    } catch (_) {
+      _locale = const Locale('en');
+      notifyListeners();
+    }
   }
 
   Future<void> setLocale(String languageCode) async {
     if (languageCode != _locale.languageCode) {
       _locale = Locale(languageCode);
-      // In a real app, persist this to SharedPreferences or similar
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_localeKey, languageCode);
+      } catch (_) {}
       notifyListeners();
     }
   }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:afri_commerce/constants.dart';
-import 'package:afri_commerce/route/route_constants.dart';
 
 class FaqItem {
   final String question;
@@ -27,6 +27,7 @@ class _HelpCentreScreenState extends State<HelpCentreScreen> {
   late TextEditingController _searchController;
   late List<FaqItem> _allFaqs;
   late List<FaqItem> _filteredFaqs;
+  String _selectedTopic = 'All';
 
   @override
   void initState() {
@@ -151,17 +152,22 @@ class _HelpCentreScreenState extends State<HelpCentreScreen> {
   }
 
   void _filterFaqs(String query) {
+    final normalizedQuery = query.toLowerCase();
     setState(() {
-      if (query.isEmpty) {
-        _filteredFaqs = List.from(_allFaqs);
-      } else {
-        _filteredFaqs = _allFaqs
-            .where((faq) =>
-                faq.question.toLowerCase().contains(query.toLowerCase()) ||
-                faq.answer.toLowerCase().contains(query.toLowerCase()))
-            .toList();
-      }
+      _filteredFaqs = _allFaqs.where((faq) {
+        final matchesTopic =
+            _selectedTopic == 'All' || faq.category == _selectedTopic;
+        final matchesQuery = normalizedQuery.isEmpty ||
+            faq.question.toLowerCase().contains(normalizedQuery) ||
+            faq.answer.toLowerCase().contains(normalizedQuery);
+        return matchesTopic && matchesQuery;
+      }).toList();
     });
+  }
+
+  void _applyTopic(String topic) {
+    _selectedTopic = topic;
+    _filterFaqs(_searchController.text);
   }
 
   @override
@@ -192,6 +198,39 @@ class _HelpCentreScreenState extends State<HelpCentreScreen> {
                 ),
               ),
             ),
+
+            // Quick topics
+            SizedBox(
+              height: 44,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: defaultPadding),
+                children: [
+                  'All',
+                  'Orders',
+                  'Payment',
+                  'Returns',
+                  'Account',
+                  'Delivery'
+                ]
+                    .map(
+                      (topic) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(topic),
+                          selected: _selectedTopic == topic,
+                          onSelected: (_) {
+                            setState(() {
+                              _applyTopic(topic);
+                            });
+                          },
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+            const SizedBox(height: defaultPadding / 2),
 
             // FAQs list
             if (_filteredFaqs.isEmpty)
@@ -270,7 +309,7 @@ class _HelpCentreScreenState extends State<HelpCentreScreen> {
                 width: double.infinity,
                 child: OutlinedButton(
                   onPressed: () {
-                    Navigator.pushNamed(context, chatScreenRoute);
+                    context.push('/support-chat');
                   },
                   child: const Text("Can't find an answer?"),
                 ),

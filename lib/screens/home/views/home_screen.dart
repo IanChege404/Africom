@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:afri_commerce/components/Banner/S/banner_s_style_1.dart';
 import 'package:afri_commerce/components/Banner/S/banner_s_style_5.dart';
 import 'package:afri_commerce/constants.dart';
-import 'package:afri_commerce/route/screen_export.dart';
 
 import 'components/best_sellers.dart';
 import 'components/flash_sale.dart';
@@ -35,7 +35,7 @@ class HomeScreen extends StatelessWidget {
                     subtitle: "SPECIAL OFFER",
                     discountParcent: 50,
                     press: () {
-                      Navigator.pushNamed(context, onSaleScreenRoute);
+                      context.push('/on-sale');
                     },
                   ),
                   const SizedBox(height: defaultPadding / 4),
@@ -58,7 +58,7 @@ class HomeScreen extends StatelessWidget {
                     subtitle: "50% Off",
                     bottomText: "Collection".toUpperCase(),
                     press: () {
-                      Navigator.pushNamed(context, onSaleScreenRoute);
+                      context.push('/on-sale');
                     },
                   ),
                   const SizedBox(height: defaultPadding / 4),

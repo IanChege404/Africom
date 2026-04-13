@@ -140,11 +140,90 @@ class ProductProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void applyFilters({
+    required double min,
+    required double max,
+    required List<String> categories,
+    required List<int> ratings,
+  }) {
+    _minPrice = min;
+    _maxPrice = max;
+
+    _selectedCategories
+      ..clear()
+      ..addAll(categories);
+
+    _selectedRatings
+      ..clear()
+      ..addAll(ratings);
+
+    _applyFilters();
+    notifyListeners();
+  }
+
   void _applyFilters() {
     _filteredProducts = _getProductsByQuery().where((product) {
       final price = product.priceAfetDiscount ?? product.price;
-      return price >= _minPrice && price <= _maxPrice;
+      final inPriceRange = price >= _minPrice && price <= _maxPrice;
+
+      final category = _categoryForProduct(product);
+      final matchesCategory =
+          _selectedCategories.isEmpty || _selectedCategories.contains(category);
+
+      final productRating = _ratingForProduct(product);
+      final minSelectedRating = _selectedRatings.isEmpty
+          ? 1
+          : _selectedRatings.reduce((a, b) => a < b ? a : b);
+      final matchesRating =
+          _selectedRatings.isEmpty || productRating >= minSelectedRating;
+
+      return inPriceRange && matchesCategory && matchesRating;
     }).toList();
+  }
+
+  String getProductId(ProductModel product) {
+    final imageSeed = product.image.length;
+    final titleSeed = product.title
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    final brandSeed = product.brandName
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    final priceSeed = (product.price * 100).round();
+    return '${brandSeed}_${titleSeed}_${priceSeed}_$imageSeed';
+  }
+
+  ProductModel? getProductById(String productId) {
+    for (final product in getAllProducts()) {
+      if (getProductId(product) == productId) {
+        return product;
+      }
+    }
+    return null;
+  }
+
+  String _categoryForProduct(ProductModel product) {
+    final title = product.title.toLowerCase();
+    if (title.contains('kid') || title.contains('child')) return 'kids';
+    if (title.contains('women') ||
+        title.contains('woman') ||
+        title.contains('dress') ||
+        title.contains('ruffle')) {
+      return 'womans';
+    }
+    if (title.contains('men') || title.contains('man')) return 'mans';
+    return 'accessories';
+  }
+
+  int _ratingForProduct(ProductModel product) {
+    final hasDiscount =
+        product.dicountpercent != null && product.dicountpercent! > 0;
+    if (hasDiscount && product.dicountpercent! >= 30) return 5;
+    if (hasDiscount && product.dicountpercent! >= 20) return 4;
+    if (hasDiscount && product.dicountpercent! >= 10) return 3;
+    return 2;
   }
 
   List<ProductModel> _getProductsByQuery() {
@@ -160,7 +239,23 @@ class ProductProvider extends ChangeNotifier {
 
   // Get all products
   List<ProductModel> getAllProducts() {
-    return demoPopularProducts;
+    final allProducts = [
+      ...demoPopularProducts,
+      ...demoFlashSaleProducts,
+      ...demoBestSellersProducts,
+      ...kidsProducts,
+    ];
+
+    final ids = <String>{};
+    final uniqueProducts = <ProductModel>[];
+    for (final product in allProducts) {
+      final id = getProductId(product);
+      if (ids.add(id)) {
+        uniqueProducts.add(product);
+      }
+    }
+
+    return uniqueProducts;
   }
 
   // Get products by category (mock implementation)

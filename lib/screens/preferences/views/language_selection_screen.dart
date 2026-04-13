@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/core/l10n/afri_localizations.dart';
 import 'package:afri_commerce/providers/locale_provider.dart';
 
 class LanguageSelectionScreen extends StatelessWidget {
@@ -8,9 +10,10 @@ class LanguageSelectionScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AfriLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Select Language'),
+        title: Text(loc.selectLanguageTitle),
         centerTitle: true,
       ),
       body: Padding(
@@ -41,6 +44,16 @@ class LanguageSelectionScreen extends StatelessWidget {
                   '🇹🇿',
                   localeProvider.isSwahili,
                   () => localeProvider.setLocale('sw'),
+                ),
+                const Spacer(),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      context.go('/onboarding');
+                    },
+                    child: Text(loc.commonContinue),
+                  ),
                 ),
               ],
             );

@@ -22,10 +22,10 @@ class ProductAvailabilityTag extends StatelessWidget {
       ),
       child: Text(
         isAvailable ? "Available in stock" : "Currently unavailable",
-        style: Theme.of(context)
-            .textTheme
-            .labelSmall!
-            .copyWith(color: Colors.white, fontWeight: FontWeight.w500),
+        style: Theme.of(context).textTheme.labelSmall!.copyWith(
+              color: Theme.of(context).colorScheme.onPrimary,
+              fontWeight: FontWeight.w500,
+            ),
       ),
     );
   }

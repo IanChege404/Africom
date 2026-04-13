@@ -1,8 +1,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:afri_commerce/core/l10n/afri_localizations.dart';
 import 'package:afri_commerce/screens/auth/views/components/sign_up_form.dart';
-import 'package:afri_commerce/route/route_constants.dart';
 import 'package:afri_commerce/providers/auth_provider.dart';
 
 import '../../../constants.dart';
@@ -39,6 +40,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AfriLocalizations.of(context);
     return Consumer<AuthProvider>(
       builder: (context, authProvider, _) {
         return Scaffold(
@@ -57,15 +59,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "Let's get started!",
+                        loc.signupTitle,
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       const SizedBox(height: defaultPadding / 2),
-                      const Text(
-                        "Create an account with your phone number to start shopping.",
+                      Text(
+                        loc.signupSubtitle,
                       ),
                       const SizedBox(height: defaultPadding),
-                      SignUpForm(formKey: _formKey),
+                      SignUpForm(
+                        formKey: _formKey,
+                        nameController: _nameController,
+                        phoneController: _phoneController,
+                        passwordController: _passwordController,
+                      ),
                       const SizedBox(height: defaultPadding),
                       Row(
                         children: [
@@ -85,8 +92,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                   TextSpan(
                                     recognizer: TapGestureRecognizer()
                                       ..onTap = () {
-                                        Navigator.pushNamed(context,
-                                            termsOfServicesScreenRoute);
+                                        context.push('/terms-of-service');
                                       },
                                     text: " Terms of service ",
                                     style: const TextStyle(
@@ -109,23 +115,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         child: ElevatedButton(
                           onPressed: !_agreeToTerms || authProvider.isLoading
                               ? null
-                              : () async {
+                              : () {
                                   if (_formKey.currentState!.validate()) {
-                                    // Get values from form
                                     final name = _nameController.text;
                                     final phone = _phoneController.text;
-                                    const password = '123456';
+                                    final password = _passwordController.text;
 
-                                    await authProvider.signup(
-                                        name, phone, password);
-
-                                    if (!mounted) return;
-                                    if (authProvider.error == null) {
-                                      Navigator.pushNamed(
-                                        context,
-                                        'otp',
-                                      );
-                                    }
+                                    context.push(
+                                      '/profile-setup',
+                                      extra: {
+                                        'name': name,
+                                        'phone': phone,
+                                        'password': password,
+                                      },
+                                    );
                                   }
                                 },
                           child: authProvider.isLoading
@@ -139,7 +142,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                                     ),
                                   ),
                                 )
-                              : const Text("Continue"),
+                              : Text(loc.commonContinue),
                         ),
                       ),
                       Row(
@@ -148,9 +151,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           const Text("Do you have an account?"),
                           TextButton(
                             onPressed: () {
-                              Navigator.pushNamed(context, logInScreenRoute);
+                              context.push('/login');
                             },
-                            child: const Text("Log in"),
+                            child: Text(loc.loginTitle),
                           )
                         ],
                       ),

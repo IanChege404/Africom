@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:afri_commerce/route/route_constants.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:afri_commerce/providers/product_provider.dart';
 
 import '/components/Banner/M/banner_m_with_counter.dart';
 import '../../../../components/product/product_card.dart';
@@ -55,8 +57,10 @@ class FlashSale extends StatelessWidget {
                     demoFlashSaleProducts[index].priceAfetDiscount,
                 dicountpercent: demoFlashSaleProducts[index].dicountpercent,
                 press: () {
-                  Navigator.pushNamed(context, productDetailsScreenRoute,
-                      arguments: index.isEven);
+                  final productId = context
+                      .read<ProductProvider>()
+                      .getProductId(demoFlashSaleProducts[index]);
+                  context.push('/product-details/$productId');
                 },
               ),
             ),

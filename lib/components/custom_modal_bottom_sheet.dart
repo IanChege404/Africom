@@ -10,6 +10,10 @@ Future<dynamic> customModalBottomSheet(
 }) {
   return showModalBottomSheet(
     context: context,
+    useSafeArea: true,
+    transitionAnimationController: BottomSheet.createAnimationController(
+      Navigator.of(context),
+    )..duration = const Duration(milliseconds: 260),
     clipBehavior: Clip.hardEdge,
     isScrollControlled: true,
     isDismissible: isDismissible,

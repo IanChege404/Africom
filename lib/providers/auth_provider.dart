@@ -45,22 +45,26 @@ class AuthProvider extends ChangeNotifier {
   String? _token;
   bool _isLoading = false;
   String? _error;
-  
+
   // Phone authentication specific
   String? _tempPhone;
   String? _countryCode = '+255'; // Default to Tanzania
   String? _tempOtp;
   int _otpResendCountdown = 0;
+  bool _isPhoneChangeFlow = false;
+  bool _phoneChangeVerified = false;
 
   User? get user => _user;
   String? get token => _token;
   bool get isLoading => _isLoading;
   String? get error => _error;
   bool get isAuthenticated => _token != null && _user != null;
-  
+
   String? get tempPhone => _tempPhone;
   String? get countryCode => _countryCode;
   int get otpResendCountdown => _otpResendCountdown;
+  bool get isPhoneChangeFlow => _isPhoneChangeFlow;
+  bool get phoneChangeVerified => _phoneChangeVerified;
 
   AuthProvider() {
     _checkExistingSession();
@@ -98,7 +102,7 @@ class AuthProvider extends ChangeNotifier {
 
       _tempPhone = '${_countryCode ?? '+255'}$phone';
       _error = null;
-      
+
       // Move to OTP verification
       await _requestOtp();
     } catch (e) {
@@ -118,12 +122,12 @@ class AuthProvider extends ChangeNotifier {
     try {
       // Simulate OTP request
       await Future.delayed(const Duration(seconds: 1));
-      
+
       // Mock OTP code for development (in real app, sent via SMS)
       _tempOtp = '123456';
       _otpResendCountdown = 60;
       _startOtpCountdown();
-      
+
       _error = null;
     } catch (e) {
       _error = e.toString();
@@ -131,6 +135,22 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  Future<void> requestPhoneChangeOtp(String phone) async {
+    if (_user == null) {
+      _error = 'Please login first';
+      notifyListeners();
+      return;
+    }
+
+    _isPhoneChangeFlow = true;
+    _phoneChangeVerified = false;
+    _tempPhone = phone;
+    _error = null;
+    notifyListeners();
+
+    await _requestOtp();
   }
 
   void _startOtpCountdown() {
@@ -161,26 +181,39 @@ class AuthProvider extends ChangeNotifier {
 
       // Mock OTP verification (in real app, verify with backend)
       if (otp == _tempOtp) {
-        _token = 'mock_token_${DateTime.now().millisecondsSinceEpoch}';
-        _user = User(
-          id: '1',
-          name: 'User',
-          email: '',
-          phone: _tempPhone,
-          country: _countryCode,
-        );
+        if (_isPhoneChangeFlow && _user != null) {
+          _user = _user!.copyWith(phone: _tempPhone);
+          _phoneChangeVerified = true;
+          _isPhoneChangeFlow = false;
+        } else {
+          _token = 'mock_token_${DateTime.now().millisecondsSinceEpoch}';
+          _user = User(
+            id: '1',
+            name: 'User',
+            email: '',
+            phone: _tempPhone,
+            country: _countryCode,
+          );
+        }
         _error = null;
       } else {
         throw 'Invalid OTP';
       }
     } catch (e) {
       _error = e.toString();
-      _token = null;
-      _user = null;
+      if (!_isPhoneChangeFlow) {
+        _token = null;
+        _user = null;
+      }
     } finally {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  void consumePhoneChangeVerification() {
+    _phoneChangeVerified = false;
+    notifyListeners();
   }
 
   Future<void> resendOtp() async {
@@ -247,7 +280,7 @@ class AuthProvider extends ChangeNotifier {
 
       _tempPhone = '${_countryCode ?? '+255'}$phone';
       _error = null;
-      
+
       // Move to OTP verification
       await _requestOtp();
     } catch (e) {
@@ -274,6 +307,8 @@ class AuthProvider extends ChangeNotifier {
       _tempPhone = null;
       _tempOtp = null;
       _otpResendCountdown = 0;
+      _isPhoneChangeFlow = false;
+      _phoneChangeVerified = false;
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -282,7 +317,8 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> updateProfile(String name, String? phone, String? address) async {
+  Future<void> updateProfile(
+      String name, String? phone, String? address) async {
     if (_user == null) return;
 
     try {

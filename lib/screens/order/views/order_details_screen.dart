@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/components/network_image_with_loader.dart';
 import 'package:afri_commerce/providers/order_provider.dart';
 
 class OrderDetailsScreen extends StatelessWidget {
@@ -346,8 +347,9 @@ class OrderDetailsScreen extends StatelessWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: item.image != null
-                      ? Image.network(
+                      ? NetworkImageWithLoader(
                           item.image!,
+                          radius: 8,
                           fit: BoxFit.cover,
                         )
                       : Icon(

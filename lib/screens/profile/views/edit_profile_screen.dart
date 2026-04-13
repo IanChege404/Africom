@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/providers/auth_provider.dart';
 import 'package:afri_commerce/providers/user_provider.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -333,13 +335,34 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            onPressed: () {
-              if (phoneController.text.isNotEmpty) {
-                _phoneController.text = phoneController.text;
-                Navigator.pop(context);
+            onPressed: () async {
+              final newPhone = phoneController.text.trim();
+              if (newPhone.isEmpty) {
+                return;
+              }
+
+              final authProvider = context.read<AuthProvider>();
+              await authProvider.requestPhoneChangeOtp(newPhone);
+
+              if (!context.mounted) return;
+
+              if (authProvider.error != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(authProvider.error!)),
+                );
+                return;
+              }
+
+              Navigator.pop(context);
+
+              final verified = await context.push<bool>('/otp');
+              if (!context.mounted) return;
+
+              if (verified == true) {
+                _phoneController.text = newPhone;
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('Verification code sent to phone'),
+                    content: Text('Phone number verified and updated'),
                   ),
                 );
               }

@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:afri_commerce/components/buy_full_ui_kit.dart';
 import 'package:afri_commerce/components/cart_button.dart';
 import 'package:afri_commerce/components/custom_modal_bottom_sheet.dart';
 import 'package:afri_commerce/components/product/product_card.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/models/product_model.dart';
 import 'package:afri_commerce/providers/product_provider.dart';
 import 'package:afri_commerce/providers/cart_provider.dart';
 import 'package:afri_commerce/models/cart_item_model.dart';
 import 'package:afri_commerce/screens/product/views/product_returns_screen.dart';
-import 'package:afri_commerce/route/screen_export.dart';
 
 import 'components/notify_me_card.dart';
 import 'components/product_images.dart';
@@ -18,8 +19,13 @@ import 'components/product_list_tile.dart';
 import '../../../components/review_card.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
-  const ProductDetailsScreen({super.key, this.isProductAvailable = true});
+  const ProductDetailsScreen({
+    super.key,
+    required this.productId,
+    this.isProductAvailable = true,
+  });
 
+  final String productId;
   final bool isProductAvailable;
 
   @override
@@ -27,32 +33,33 @@ class ProductDetailsScreen extends StatefulWidget {
 }
 
 class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
-  static const String _productId = 'product_1';
-  static const String _productTitle = 'Sleeveless Ruffle';
-  static const String _brandName = 'LIPSY LONDON';
-  static const double _discountedPrice = 110.0;
   static const String _sellerName = 'Fashion Boutique';
   static const String _sellerLocation = 'Nairobi, Kenya';
   static const double _sellerRating = 4.8;
   static const int _sellerReviews = 245;
+  bool _wishlistPopped = false;
 
   @override
   Widget build(BuildContext context) {
     return Consumer2<ProductProvider, CartProvider>(
       builder: (context, productProvider, cartProvider, _) {
-        final isWishlisted = productProvider.isWishlisted(_productId);
+        final product = productProvider.getProductById(widget.productId) ??
+            demoPopularProducts.first;
+        final resolvedProductId = productProvider.getProductId(product);
+        final isWishlisted = productProvider.isWishlisted(resolvedProductId);
+        final discountedPrice = product.priceAfetDiscount ?? product.price;
 
         return Scaffold(
           bottomNavigationBar: widget.isProductAvailable
               ? CartButton(
-                  price: _discountedPrice,
+                  price: discountedPrice,
                   press: () {
                     final cartItem = CartItem(
-                      id: '${_productId}_${DateTime.now().millisecondsSinceEpoch}',
-                      productId: _productId,
-                      name: _productTitle,
-                      price: _discountedPrice,
-                      image: productDemoImg1,
+                      id: '${resolvedProductId}_${DateTime.now().millisecondsSinceEpoch}',
+                      productId: resolvedProductId,
+                      name: product.title,
+                      price: discountedPrice,
+                      image: product.image,
                       quantity: 1,
                     );
                     cartProvider.addItem(cartItem);
@@ -63,7 +70,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                         action: SnackBarAction(
                           label: 'View Cart',
                           onPressed: () {
-                            Navigator.pushNamed(context, cartScreenRoute);
+                            context.push('/cart');
                           },
                         ),
                       ),
@@ -82,14 +89,31 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   floating: true,
                   actions: [
                     IconButton(
-                      onPressed: () {
-                        productProvider.toggleWishlist(_productId);
+                      onPressed: () async {
+                        HapticFeedback.lightImpact();
+                        productProvider.toggleWishlist(resolvedProductId);
+                        setState(() {
+                          _wishlistPopped = true;
+                        });
+                        await Future.delayed(const Duration(milliseconds: 160));
+                        if (mounted) {
+                          setState(() {
+                            _wishlistPopped = false;
+                          });
+                        }
                       },
-                      icon: Icon(
-                        isWishlisted ? Icons.bookmark : Icons.bookmark_outline,
-                        color: isWishlisted
-                            ? Theme.of(context).primaryColor
-                            : Theme.of(context).textTheme.bodyLarge!.color,
+                      icon: AnimatedScale(
+                        duration: const Duration(milliseconds: 160),
+                        scale: _wishlistPopped ? 1.22 : 1.0,
+                        curve: Curves.easeOutBack,
+                        child: Icon(
+                          isWishlisted
+                              ? Icons.bookmark
+                              : Icons.bookmark_outline,
+                          color: isWishlisted
+                              ? Theme.of(context).primaryColor
+                              : Theme.of(context).textTheme.bodyLarge!.color,
+                        ),
                       ),
                     ),
                   ],
@@ -98,8 +122,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                   images: [productDemoImg1, productDemoImg2, productDemoImg3],
                 ),
                 ProductInfo(
-                  brand: _brandName,
-                  title: _productTitle,
+                  brand: product.brandName,
+                  title: product.title,
                   isAvailable: widget.isProductAvailable,
                   description:
                       "A cool gray cap in soft corduroy. Watch me.' By buying cotton products from Lindex, you're supporting more responsibly...",
@@ -114,11 +138,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     svgSrc: "assets/icons/Product.svg",
                     title: "Product Details",
                     press: () {
-                      customModalBottomSheet(
-                        context,
-                        height: MediaQuery.of(context).size.height * 0.92,
-                        child: const BuyFullKit(
-                            images: ["assets/screens/Product detail.png"]),
+                      _showInfoSheet(
+                        title: 'Product Details',
+                        sections: const [
+                          'Material: Premium cotton blend',
+                          'Fit: Regular fit with stretch comfort',
+                          'Care: Machine wash cold, tumble dry low',
+                          'Origin: Designed for everyday wear',
+                        ],
                       );
                     },
                   ),
@@ -128,12 +155,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     svgSrc: "assets/icons/Delivery.svg",
                     title: "Shipping Information",
                     press: () {
-                      customModalBottomSheet(
-                        context,
-                        height: MediaQuery.of(context).size.height * 0.92,
-                        child: const BuyFullKit(
-                          images: ["assets/screens/Shipping information.png"],
-                        ),
+                      _showInfoSheet(
+                        title: 'Shipping Information',
+                        sections: const [
+                          'Standard delivery: 3-5 business days',
+                          'Express delivery: 1-2 business days',
+                          'Free shipping for orders above \$50',
+                          'Real-time order tracking included',
+                        ],
                       );
                     },
                   ),
@@ -172,7 +201,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                     title: "Reviews",
                     isShowBottomBorder: true,
                     press: () {
-                      Navigator.pushNamed(context, productReviewsScreenRoute);
+                      context.push('/reviews/$resolvedProductId');
                     },
                   ),
                 ),
@@ -202,7 +231,13 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           price: 24.65,
                           priceAfetDiscount: index.isEven ? 20.99 : null,
                           dicountpercent: index.isEven ? 25 : null,
-                          press: () {},
+                          press: () {
+                            final recommendation = demoPopularProducts[
+                                index % demoPopularProducts.length];
+                            final recommendationId =
+                                productProvider.getProductId(recommendation);
+                            context.push('/product-details/$recommendationId');
+                          },
                         ),
                       ),
                     ),
@@ -295,6 +330,44 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  void _showInfoSheet({
+    required String title,
+    required List<String> sections,
+  }) {
+    customModalBottomSheet(
+      context,
+      height: MediaQuery.of(context).size.height * 0.7,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(defaultPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: defaultPadding),
+              ...sections.map(
+                (item) => Padding(
+                  padding: const EdgeInsets.only(bottom: defaultPadding / 1.5),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 6),
+                        child: Icon(Icons.circle, size: 8),
+                      ),
+                      const SizedBox(width: defaultPadding / 2),
+                      Expanded(child: Text(item)),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

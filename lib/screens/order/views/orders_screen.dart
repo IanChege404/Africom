@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:afri_commerce/constants.dart';
 import 'package:afri_commerce/providers/order_provider.dart';
-import 'package:afri_commerce/route/route_constants.dart';
-import 'package:afri_commerce/screens/order/views/order_details_screen.dart';
 
 class OrdersScreen extends StatelessWidget {
   const OrdersScreen({super.key});
@@ -60,11 +59,7 @@ class OrdersScreen extends StatelessWidget {
           ),
           const SizedBox(height: defaultPadding * 2),
           ElevatedButton(
-            onPressed: () => Navigator.pushNamedAndRemoveUntil(
-              context,
-              entryPointScreenRoute,
-              (route) => false,
-            ),
+            onPressed: () => context.go('/'),
             child: const Text('Start Shopping'),
           ),
         ],
@@ -80,12 +75,7 @@ class OrdersScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: defaultPadding),
       child: InkWell(
         onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => OrderDetailsScreen(orderId: order.orderId),
-            ),
-          );
+          context.push('/orders/${order.orderId}');
         },
         child: Padding(
           padding: const EdgeInsets.all(defaultPadding),

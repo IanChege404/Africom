@@ -1,39 +1,70 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class ThemeProvider extends ChangeNotifier {
-  bool _isDarkMode = false;
+  static const String _themeModeKey = 'theme_mode';
+  ThemeMode _themeMode = ThemeMode.system;
 
-  bool get isDarkMode => _isDarkMode;
+  bool get isDarkMode => _themeMode == ThemeMode.dark;
+  ThemeMode get themeMode => _themeMode;
 
   ThemeProvider() {
     _loadTheme();
   }
 
   Future<void> _loadTheme() async {
-    // In a real app, load from SharedPreferences or similar
-    // For now, we use light theme as default
-    _isDarkMode = false;
-    notifyListeners();
-  }
-
-  Future<void> toggleTheme() async {
-    _isDarkMode = !_isDarkMode;
-    // In a real app, persist this to SharedPreferences or similar
-    notifyListeners();
-  }
-
-  Future<void> setDarkMode(bool isDark) async {
-    if (isDark != _isDarkMode) {
-      _isDarkMode = isDark;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final storedMode = prefs.getString(_themeModeKey) ?? 'system';
+      _themeMode = _fromStorageValue(storedMode);
+      notifyListeners();
+    } catch (_) {
+      _themeMode = ThemeMode.system;
       notifyListeners();
     }
   }
 
-  ThemeMode get themeMode {
-    if (_isDarkMode) {
-      return ThemeMode.dark;
-    } else {
-      return ThemeMode.light;
+  Future<void> toggleTheme() async {
+    if (_themeMode == ThemeMode.dark) {
+      await setThemeMode(ThemeMode.light);
+      return;
+    }
+    await setThemeMode(ThemeMode.dark);
+  }
+
+  Future<void> setDarkMode(bool isDark) async {
+    await setThemeMode(isDark ? ThemeMode.dark : ThemeMode.light);
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (_themeMode == mode) return;
+    _themeMode = mode;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_themeModeKey, _toStorageValue(mode));
+    } catch (_) {}
+  }
+
+  ThemeMode _fromStorageValue(String value) {
+    switch (value) {
+      case 'light':
+        return ThemeMode.light;
+      case 'dark':
+        return ThemeMode.dark;
+      default:
+        return ThemeMode.system;
+    }
+  }
+
+  String _toStorageValue(ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.light:
+        return 'light';
+      case ThemeMode.dark:
+        return 'dark';
+      case ThemeMode.system:
+        return 'system';
     }
   }
 }

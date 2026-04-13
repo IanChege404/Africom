@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:afri_commerce/components/list_tile/divider_list_tile.dart';
-import 'package:afri_commerce/components/network_image_with_loader.dart';
 import 'package:afri_commerce/constants.dart';
 import 'package:afri_commerce/providers/auth_provider.dart';
 import 'package:afri_commerce/providers/user_provider.dart';
-import 'package:afri_commerce/route/screen_export.dart';
+import 'package:afri_commerce/providers/wallet_provider.dart';
 
 import 'components/profile_card.dart';
 import 'components/profile_menu_item_list_tile.dart';
@@ -17,37 +17,63 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Consumer2<UserProvider, AuthProvider>(
-        builder: (context, userProvider, authProvider, _) {
+      body: Consumer3<UserProvider, AuthProvider, WalletProvider>(
+        builder: (context, userProvider, authProvider, walletProvider, _) {
           final userProfile = userProvider.userProfile;
 
           return ListView(
             children: [
               GestureDetector(
-                onTap: () => Navigator.pushNamed(
-                  context,
-                  editUserInfoScreenRoute,
-                ),
+                onTap: () => context.push('/edit-user-info'),
                 child: ProfileCard(
                   name: userProfile?.name ?? "Guest User",
                   email: userProfile?.email ?? "No email",
                   imageSrc: userProfile?.profileImage ??
                       "https://i.imgur.com/IXnwbLk.png",
-                  press: () => Navigator.pushNamed(
-                    context,
-                    editUserInfoScreenRoute,
-                  ),
+                  press: () => context.push('/edit-user-info'),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(
                     horizontal: defaultPadding, vertical: defaultPadding * 1.5),
                 child: GestureDetector(
-                  onTap: () {},
-                  child: const AspectRatio(
-                    aspectRatio: 1.8,
-                    child: NetworkImageWithLoader(
-                        "https://i.imgur.com/dz0BBom.png"),
+                  onTap: () => context.push('/wallet'),
+                  child: Container(
+                    padding: const EdgeInsets.all(defaultPadding),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(defaultBorderRadious),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.account_balance_wallet_outlined,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: defaultPadding / 2),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Afri Wallet',
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                walletProvider
+                                    .formatCurrency(walletProvider.balance),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -65,14 +91,14 @@ class ProfileScreen extends StatelessWidget {
                 text: "My Orders",
                 svgSrc: "assets/icons/Order.svg",
                 press: () {
-                  Navigator.pushNamed(context, ordersScreenRoute);
+                  context.push('/orders');
                 },
               ),
               ProfileMenuListTile(
                 text: "Wishlist",
                 svgSrc: "assets/icons/Wishlist.svg",
                 press: () {
-                  Navigator.pushNamed(context, bookmarkScreenRoute);
+                  context.push('/bookmark');
                 },
               ),
               ProfileMenuListTile(
@@ -96,28 +122,28 @@ class ProfileScreen extends StatelessWidget {
                 text: "Edit Profile",
                 svgSrc: "assets/icons/Profile.svg",
                 press: () {
-                  Navigator.pushNamed(context, editUserInfoScreenRoute);
+                  context.push('/edit-user-info');
                 },
               ),
               ProfileMenuListTile(
                 text: "Addresses",
                 svgSrc: "assets/icons/Address.svg",
                 press: () {
-                  Navigator.pushNamed(context, addressesScreenRoute);
+                  context.push('/addresses');
                 },
               ),
               ProfileMenuListTile(
                 text: "Payment Methods",
                 svgSrc: "assets/icons/card.svg",
                 press: () {
-                  Navigator.pushNamed(context, emptyPaymentScreenRoute);
+                  context.push('/empty-payment');
                 },
               ),
               ProfileMenuListTile(
                 text: "Wallet",
                 svgSrc: "assets/icons/Wallet.svg",
                 press: () {
-                  Navigator.pushNamed(context, walletScreenRoute);
+                  context.push('/wallet');
                 },
                 isShowDivider: true,
               ),
@@ -137,14 +163,14 @@ class ProfileScreen extends StatelessWidget {
                 title: "Notifications",
                 trilingText: "Off",
                 press: () {
-                  Navigator.pushNamed(context, enableNotificationScreenRoute);
+                  context.push('/notification-options');
                 },
               ),
               ProfileMenuListTile(
                 text: "Preferences",
                 svgSrc: "assets/icons/Preferences.svg",
                 press: () {
-                  Navigator.pushNamed(context, preferencesScreenRoute);
+                  context.push('/settings');
                 },
                 isShowDivider: true,
               ),
@@ -163,7 +189,7 @@ class ProfileScreen extends StatelessWidget {
                 text: "Language",
                 svgSrc: "assets/icons/Language.svg",
                 press: () {
-                  Navigator.pushNamed(context, selectLanguageScreenRoute);
+                  context.push('/select-language');
                 },
               ),
               ProfileMenuListTile(
@@ -187,14 +213,14 @@ class ProfileScreen extends StatelessWidget {
                 text: "Help Centre",
                 svgSrc: "assets/icons/Help.svg",
                 press: () {
-                  Navigator.pushNamed(context, getHelpScreenRoute);
+                  context.push('/help-centre');
                 },
               ),
               ProfileMenuListTile(
                 text: "Terms & Privacy",
                 svgSrc: "assets/icons/FAQ.svg",
                 press: () {
-                  Navigator.pushNamed(context, termsOfServicesScreenRoute);
+                  context.push('/terms-of-service');
                 },
                 isShowDivider: true,
               ),
@@ -248,11 +274,7 @@ class ProfileScreen extends StatelessWidget {
             onPressed: () {
               authProvider.logout();
               Navigator.pop(context);
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                logInScreenRoute,
-                (route) => false,
-              );
+              context.go('/login');
             },
             child: const Text(
               'Sign Out',

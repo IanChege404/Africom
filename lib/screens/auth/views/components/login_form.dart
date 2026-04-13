@@ -3,42 +3,32 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/core/l10n/afri_localizations.dart';
 import 'package:afri_commerce/providers/auth_provider.dart';
 
 class LogInForm extends StatefulWidget {
   const LogInForm({
     super.key,
     required this.formKey,
+    required this.phoneController,
+    required this.passwordController,
   });
 
   final GlobalKey<FormState> formKey;
+  final TextEditingController phoneController;
+  final TextEditingController passwordController;
 
   @override
   State<LogInForm> createState() => _LogInFormState();
 }
 
 class _LogInFormState extends State<LogInForm> {
-  late TextEditingController _phoneController;
-  late TextEditingController _passwordController;
   bool _obscurePassword = true;
   String _selectedCountryCode = '+255';
 
   @override
-  void initState() {
-    super.initState();
-    _phoneController = TextEditingController();
-    _passwordController = TextEditingController();
-  }
-
-  @override
-  void dispose() {
-    _phoneController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final loc = AfriLocalizations.of(context);
     return Consumer<AuthProvider>(
       builder: (context, authProvider, _) {
         return Form(
@@ -75,10 +65,10 @@ class _LogInFormState extends State<LogInForm> {
                   Expanded(
                     flex: 3,
                     child: TextFormField(
-                      controller: _phoneController,
+                      controller: widget.phoneController,
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Phone is required';
+                          return loc.phoneRequired;
                         }
                         if (value.length < 9) {
                           return 'Phone must be at least 9 digits';
@@ -88,7 +78,8 @@ class _LogInFormState extends State<LogInForm> {
                       textInputAction: TextInputAction.next,
                       keyboardType: TextInputType.phone,
                       decoration: InputDecoration(
-                        hintText: "Phone number",
+                        hintText:
+                            loc.phoneRequired.replaceAll(' is required', ''),
                         prefixText: _selectedCountryCode,
                         prefixIcon: const SizedBox(width: 0),
                         prefixStyle: Theme.of(context).textTheme.bodyMedium,
@@ -100,10 +91,10 @@ class _LogInFormState extends State<LogInForm> {
               const SizedBox(height: defaultPadding),
               // Password Field
               TextFormField(
-                controller: _passwordController,
+                controller: widget.passwordController,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Password is required';
+                    return loc.passwordRequired;
                   }
                   if (value.length < 6) {
                     return 'Password must be at least 6 characters';
@@ -113,7 +104,7 @@ class _LogInFormState extends State<LogInForm> {
                 obscureText: _obscurePassword,
                 textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
-                  hintText: "Password",
+                  hintText: loc.passwordRequired.replaceAll(' is required', ''),
                   prefixIcon: Padding(
                     padding: const EdgeInsets.symmetric(
                         vertical: defaultPadding * 0.75),
@@ -155,7 +146,10 @@ class _LogInFormState extends State<LogInForm> {
                   padding: const EdgeInsets.only(top: defaultPadding / 2),
                   child: Text(
                     authProvider.error!,
-                    style: const TextStyle(color: Colors.red, fontSize: 12),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
             ],

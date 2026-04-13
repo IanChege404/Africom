@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:afri_commerce/constants.dart';
 import 'package:afri_commerce/providers/address_provider.dart';
 import 'package:afri_commerce/models/address_model.dart';
 import 'add_address_bottom_sheet.dart';
-import 'delivery_method_screen.dart';
 
 class AddressScreen extends StatelessWidget {
   const AddressScreen({super.key});
@@ -101,13 +101,7 @@ class AddressScreen extends StatelessWidget {
                     ElevatedButton(
                       onPressed: addressProvider.selectedAddress != null
                           ? () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      const DeliveryMethodScreen(),
-                                ),
-                              );
+                              context.push('/checkout/delivery');
                             }
                           : null,
                       child: const Text('Continue to Delivery'),

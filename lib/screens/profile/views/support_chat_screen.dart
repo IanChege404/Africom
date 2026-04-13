@@ -119,6 +119,31 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
       ),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+                defaultPadding, defaultPadding / 2, defaultPadding, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      _sendMessage('Connect me to a live agent');
+                    },
+                    icon: const Icon(Icons.support_agent),
+                    label: const Text('Connect to agent'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    _sendMessage('Escalate to WhatsApp support');
+                  },
+                  icon: const Icon(Icons.chat_outlined),
+                  label: const Text('WhatsApp'),
+                ),
+              ],
+            ),
+          ),
           // Messages list
           Expanded(
             child: ListView.builder(
@@ -214,6 +239,17 @@ class _SupportChatScreenState extends State<SupportChatScreen> {
             ),
             child: Row(
               children: [
+                IconButton(
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content:
+                            Text('Attachment upload will be available soon'),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.attach_file),
+                ),
                 Expanded(
                   child: TextField(
                     controller: _messageController,

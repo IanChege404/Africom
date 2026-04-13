@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:afri_commerce/components/afri_shimmer.dart';
+import 'package:afri_commerce/components/network_image_with_loader.dart';
 import 'package:afri_commerce/models/product_model.dart';
 
 enum AfriProductCardVariant { grid, list, skeleton }
@@ -76,16 +77,10 @@ class AfriProductCard extends StatelessWidget {
   }
 
   Widget _image(String url) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: Image.network(
-        url,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Container(
-          color: Colors.grey.shade200,
-          child: const Icon(Icons.image_not_supported),
-        ),
-      ),
+    return NetworkImageWithLoader(
+      url,
+      radius: 10,
+      fit: BoxFit.cover,
     );
   }
 }

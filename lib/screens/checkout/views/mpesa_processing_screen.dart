@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:afri_commerce/constants.dart';
 import 'dart:async';
-import 'package:afri_commerce/screens/checkout/views/order_confirmation_screen.dart';
 
 class MPesaProcessingScreen extends StatefulWidget {
   final String phone;
@@ -90,14 +90,12 @@ class _MPesaProcessingScreenState extends State<MPesaProcessingScreen>
         if (_state == 'success') {
           Future.delayed(const Duration(milliseconds: 1500), () {
             if (mounted) {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const OrderConfirmationScreen(
-                    paymentMethod: 'mpesa',
-                    success: true,
-                  ),
-                ),
+              context.go(
+                '/checkout/confirmation',
+                extra: {
+                  'paymentMethod': 'mpesa',
+                  'success': true,
+                },
               );
             }
           });

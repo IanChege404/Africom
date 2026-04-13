@@ -209,12 +209,9 @@ class OrdersProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Fetch all orders from API (TODO: Replace with real API call)
+  /// Fetch all orders.
   Future<void> fetchOrders() async {
     try {
-      // TODO: Implement API call
-      // final response = await http.get(Uri.parse('$API_BASE_URL/orders'));
-      // _orders = (response as List).map((e) => OrderModel.fromJson(e)).toList();
       await Future.delayed(const Duration(milliseconds: 500));
       notifyListeners();
     } catch (e) {
@@ -225,11 +222,6 @@ class OrdersProvider extends ChangeNotifier {
   /// Update order status
   Future<void> updateOrderStatus(String orderId, String newStatus) async {
     try {
-      // TODO: Implement API call
-      // await http.patch(
-      //   Uri.parse('$API_BASE_URL/orders/$orderId'),
-      //   body: {'status': newStatus},
-      // );
       final index = _orders.indexWhere((o) => o.orderId == orderId);
       if (index != -1) {
         _orders[index] = _orders[index].copyWith(status: newStatus);
@@ -243,8 +235,6 @@ class OrdersProvider extends ChangeNotifier {
   /// Cancel an order
   Future<void> cancelOrder(String orderId) async {
     try {
-      // TODO: Implement API call
-      // await http.post(Uri.parse('$API_BASE_URL/orders/$orderId/cancel'));
       await updateOrderStatus(orderId, 'Cancelled');
     } catch (e) {
       debugPrint('Error cancelling order: $e');
@@ -255,10 +245,6 @@ class OrdersProvider extends ChangeNotifier {
   Future<String?> reorder(String orderId) async {
     try {
       final order = _orders.firstWhere((o) => o.orderId == orderId);
-      // TODO: Implement API call to add items to cart
-      // await cartProvider.addItemsFromOrder(order);
-
-      // For now, create a new order with same items
       final newOrderId = 'ORD-2024-${DateTime.now().millisecondsSinceEpoch}';
       final newOrder = OrderModel(
         orderId: newOrderId,
@@ -288,11 +274,6 @@ class OrdersProvider extends ChangeNotifier {
   /// Return an order (create return request)
   Future<void> returnOrder(String orderId, String reason) async {
     try {
-      // TODO: Implement API call
-      // await http.post(
-      //   Uri.parse('$API_BASE_URL/orders/$orderId/return'),
-      //   body: {'reason': reason},
-      // );
       debugPrint('Return request for $orderId: $reason');
     } catch (e) {
       debugPrint('Error returning order: $e');

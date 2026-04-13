@@ -89,8 +89,7 @@ class _FilterSheetState extends State<FilterSheet> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(
-                          bottom: defaultPadding),
+                      padding: const EdgeInsets.only(bottom: defaultPadding),
                       child: Text(
                         "\$${_priceRange.start.toStringAsFixed(0)} - \$${_priceRange.end.toStringAsFixed(0)}",
                         style: Theme.of(context).textTheme.bodySmall,
@@ -137,8 +136,12 @@ class _FilterSheetState extends State<FilterSheet> {
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () {
-                          productProvider.setPriceRange(
-                              _priceRange.start, _priceRange.end);
+                          productProvider.applyFilters(
+                            min: _priceRange.start,
+                            max: _priceRange.end,
+                            categories: _selectedCategories.toList(),
+                            ratings: _selectedRatings.toList(),
+                          );
                           Navigator.pop(context);
                         },
                         child: const Text("Apply Filters"),

@@ -46,13 +46,18 @@ class NotifyMeCard extends StatelessWidget {
                   child: OutlinedButton(
                     onPressed: () {},
                     style: OutlinedButton.styleFrom(
-                      backgroundColor: primaryColor,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
                       padding: EdgeInsets.zero,
-                      side: const BorderSide(color: Colors.white10),
+                      side: BorderSide(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onPrimary
+                            .withValues(alpha: 0.12),
+                      ),
                     ),
                     child: SvgPicture.asset(
                       "assets/icons/Notification.svg",
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onPrimary,
                     ),
                   ),
                 ),
@@ -62,7 +67,7 @@ class NotifyMeCard extends StatelessWidget {
                     "Notify when product back to stock.",
                     style: TextStyle(
                         color: isNotify
-                            ? Colors.white
+                            ? Theme.of(context).colorScheme.onPrimary
                             : Theme.of(context).textTheme.bodyLarge!.color,
                         fontWeight: FontWeight.w500),
                   ),

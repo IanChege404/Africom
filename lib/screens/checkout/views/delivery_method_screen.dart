@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:afri_commerce/constants.dart';
 import 'package:afri_commerce/providers/cart_provider.dart';
 import 'package:afri_commerce/models/delivery_method_model.dart';
-import 'review_payment_screen.dart';
 
 class DeliveryMethodScreen extends StatefulWidget {
   const DeliveryMethodScreen({super.key});
@@ -67,12 +67,7 @@ class _DeliveryMethodScreenState extends State<DeliveryMethodScreen> {
               onPressed: () {
                 // Save selected delivery method to cart provider
                 context.read<CartProvider>().setDeliveryMethod(_selectedMethod);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const ReviewPaymentScreen(),
-                  ),
-                );
+                context.push('/checkout/review');
               },
               child: const Text('Continue to Review'),
             ),

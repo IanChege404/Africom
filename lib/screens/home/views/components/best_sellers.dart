@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:afri_commerce/components/product/product_card.dart';
 import 'package:afri_commerce/models/product_model.dart';
+import 'package:afri_commerce/providers/product_provider.dart';
 
 import '../../../../constants.dart';
-import '../../../../route/route_constants.dart';
 
 class BestSellers extends StatelessWidget {
   const BestSellers({
@@ -47,8 +49,10 @@ class BestSellers extends StatelessWidget {
                     demoBestSellersProducts[index].priceAfetDiscount,
                 dicountpercent: demoBestSellersProducts[index].dicountpercent,
                 press: () {
-                  Navigator.pushNamed(context, productDetailsScreenRoute,
-                      arguments: index.isEven);
+                  final productId = context
+                      .read<ProductProvider>()
+                      .getProductId(demoBestSellersProducts[index]);
+                  context.push('/product-details/$productId');
                 },
               ),
             ),

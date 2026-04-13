@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:afri_commerce/constants.dart';
@@ -6,8 +8,6 @@ import 'package:afri_commerce/providers/cart_provider.dart';
 import 'package:afri_commerce/providers/order_provider.dart';
 import 'package:afri_commerce/providers/address_provider.dart';
 import 'package:afri_commerce/models/order_model.dart';
-import 'package:afri_commerce/route/route_constants.dart';
-import 'package:afri_commerce/screens/order/views/order_details_screen.dart';
 
 class OrderConfirmationScreen extends StatefulWidget {
   final String paymentMethod;
@@ -170,11 +170,7 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen>
           ),
           child: ElevatedButton(
             onPressed: () {
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                entryPointScreenRoute,
-                (route) => false,
-              );
+              context.go('/');
             },
             child: const Text('Continue Shopping'),
           ),
@@ -185,16 +181,27 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen>
 
   Widget _buildSuccessAnimation() {
     return Container(
-      width: 120,
-      height: 120,
+      width: 140,
+      height: 140,
       decoration: BoxDecoration(
-        color: const Color(0xFF2ED573),
+        color: Theme.of(context).colorScheme.primaryContainer,
         shape: BoxShape.circle,
       ),
-      child: const Icon(
-        Icons.check,
-        size: 60,
-        color: Colors.white,
+      child: ClipOval(
+        child: Lottie.network(
+          'https://assets7.lottiefiles.com/packages/lf20_jbrw3hcz.json',
+          repeat: false,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return const Center(
+              child: Icon(
+                Icons.check_circle,
+                size: 64,
+                color: Color(0xFF2ED573),
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -267,14 +274,7 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen>
               child: OutlinedButton.icon(
                 onPressed: () {
                   // Navigate to order details
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => OrderDetailsScreen(
-                        orderId: _orderId,
-                      ),
-                    ),
-                  );
+                  context.push('/orders/$_orderId');
                 },
                 icon: const Icon(Icons.local_shipping),
                 label: const Text('Track Order'),

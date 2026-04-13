@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:afri_commerce/constants.dart';
 import 'package:afri_commerce/providers/product_provider.dart';
 import 'package:afri_commerce/components/product/product_card.dart';
-import 'package:afri_commerce/route/route_constants.dart';
 import '../views/components/filter_sheet.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -226,6 +226,7 @@ class _SearchScreenState extends State<SearchScreen> {
         itemCount: productProvider.filteredProducts.length,
         itemBuilder: (context, index) {
           final product = productProvider.filteredProducts[index];
+          final productId = productProvider.getProductId(product);
           return ProductCard(
             image: product.image,
             brandName: product.brandName,
@@ -234,7 +235,7 @@ class _SearchScreenState extends State<SearchScreen> {
             priceAfetDiscount: product.priceAfetDiscount,
             dicountpercent: product.dicountpercent,
             press: () {
-              Navigator.pushNamed(context, productDetailsScreenRoute);
+              context.push('/product-details/$productId');
             },
           );
         },

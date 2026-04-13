@@ -1,14 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'dart:async';
 import 'package:afri_commerce/providers/auth_provider.dart';
-import 'package:afri_commerce/providers/locale_provider.dart';
 import 'package:afri_commerce/providers/settings_provider.dart';
-import 'package:afri_commerce/providers/theme_provider.dart';
 import 'package:afri_commerce/route/route_constants.dart';
-import 'package:afri_commerce/core/l10n/afri_localizations.dart';
-import 'package:afri_commerce/screens/dev/components_showcase_screen.dart';
 import 'screen_export.dart';
 
 GoRouter createAppRouter({
@@ -25,11 +23,17 @@ GoRouter createAppRouter({
 
       final isAuthRoute = location == '/login' ||
           location == '/signup' ||
-          location == '/password-recovery';
-      final isPublicRoute = location == '/splash' || location == '/onboarding';
+          location == '/password-recovery' ||
+          location == '/profile-setup' ||
+          location == '/otp';
+      final isPublicRoute = location == '/splash' ||
+          location == '/onboarding' ||
+          location == '/select-language' ||
+          location == '/terms-of-service';
 
       if (!isOnboardingDone &&
           location != '/onboarding' &&
+          location != '/select-language' &&
           location != '/splash') {
         return '/onboarding';
       }
@@ -43,6 +47,9 @@ GoRouter createAppRouter({
       }
 
       if (isAuthenticated && isAuthRoute) {
+        if (location == '/otp' && authProvider.isPhoneChangeFlow) {
+          return null;
+        }
         return '/';
       }
 
@@ -54,7 +61,7 @@ GoRouter createAppRouter({
         name: 'splash',
         pageBuilder: (context, state) => _buildSlidePage(
           state: state,
-          child: const _FoundationCheckScreen(),
+          child: const _SplashScreen(),
         ),
       ),
       GoRoute(
@@ -140,10 +147,13 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/product-details/:id',
         name: productDetailsScreenRoute,
-        pageBuilder: (context, state) => _buildSlidePage(
-          state: state,
-          child: const ProductDetailsScreen(),
-        ),
+        pageBuilder: (context, state) {
+          final productId = state.pathParameters['id'] ?? 'fallback';
+          return _buildSlidePage(
+            state: state,
+            child: ProductDetailsScreen(productId: productId),
+          );
+        },
       ),
       GoRoute(
         path: '/search',
@@ -164,6 +174,14 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/preferences',
         name: preferencesScreenRoute,
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const PreferencesScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/settings',
+        name: settingsScreenRoute,
         pageBuilder: (context, state) => _buildSlidePage(
           state: state,
           child: const PreferencesScreen(),
@@ -343,15 +361,6 @@ GoRouter createAppRouter({
           child: const SupportChatScreen(),
         ),
       ),
-      if (kDebugMode)
-        GoRoute(
-          path: '/components-showcase',
-          name: 'components_showcase',
-          pageBuilder: (context, state) => _buildSlidePage(
-            state: state,
-            child: const ComponentsShowcaseScreen(),
-          ),
-        ),
       GoRoute(
         path: '/notification-permission',
         name: notificationPermissionScreenRoute,
@@ -367,8 +376,17 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/profile-setup',
         name: profileSetupScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Profile Setup'),
+        pageBuilder: (context, state) {
+          final extra = state.extra as Map<String, String>?;
+          return _buildSlidePage(
+            state: state,
+            child: ProfileSetupScreen(
+              name: extra?['name'] ?? '',
+              phone: extra?['phone'] ?? '',
+              password: extra?['password'] ?? '',
+            ),
+          );
+        },
       ),
       GoRoute(
         path: '/signup-verification',
@@ -385,7 +403,10 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/otp',
         name: otpScreenRoute,
-        pageBuilder: (context, state) => _placeholderPage(state, 'OTP'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const OtpScreen(),
+        ),
       ),
       GoRoute(
         path: '/new-password',
@@ -408,13 +429,58 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/no-internet',
         name: noInternetScreenRoute,
-        pageBuilder: (context, state) => _placeholderPage(state, 'No Internet'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const NoInternetScreen(),
+        ),
       ),
       GoRoute(
         path: '/server-error',
         name: serverErrorScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Server Error'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const ServerErrorScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/empty-cart',
+        name: emptyCartScreenRoute,
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const EmptyCartScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/empty-orders',
+        name: emptyOrdersScreenRoute,
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const EmptyOrdersScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/no-search-results',
+        name: noSearchResultsScreenRoute,
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const NoSearchResultsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/location-permission-state',
+        name: locationPermissionStateScreenRoute,
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const LocationPermissonStoreAvailabilityScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/out-of-stock',
+        name: outOfStockScreenRoute,
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const OutOfStockScreen(),
+        ),
       ),
       GoRoute(
         path: '/setup-fingerprint',
@@ -459,12 +525,18 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/get-help',
         name: getHelpScreenRoute,
-        pageBuilder: (context, state) => _placeholderPage(state, 'Get Help'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const HelpCentreScreen(),
+        ),
       ),
       GoRoute(
         path: '/chat',
         name: chatScreenRoute,
-        pageBuilder: (context, state) => _placeholderPage(state, 'Chat'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const SupportChatScreen(),
+        ),
       ),
       GoRoute(
         path: '/current-password',
@@ -475,26 +547,34 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/edit-user-info',
         name: editUserInfoScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Edit User Info'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const EditProfileScreen(),
+        ),
       ),
       GoRoute(
         path: '/no-notification',
         name: noNotificationScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'No Notifications'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const NoNotificationsScreen(),
+        ),
       ),
       GoRoute(
         path: '/enable-notification',
         name: enableNotificationScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Enable Notifications'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const NotificationSettingsScreen(),
+        ),
       ),
       GoRoute(
         path: '/notification-options',
         name: notificationOptionsScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Notification Options'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const NotificationSettingsScreen(),
+        ),
       ),
       GoRoute(
         path: '/no-address',
@@ -598,49 +678,66 @@ class _PlaceholderScreen extends StatelessWidget {
   }
 }
 
-class _FoundationCheckScreen extends StatelessWidget {
-  const _FoundationCheckScreen();
+class _SplashScreen extends StatefulWidget {
+  const _SplashScreen();
+
+  @override
+  State<_SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<_SplashScreen> {
+  Timer? _navigationTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _navigateNext();
+  }
+
+  @override
+  void dispose() {
+    _navigationTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _navigateNext() async {
+    _navigationTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (!mounted) return;
+
+      final settings = context.read<SettingsProvider>();
+      if (!settings.onboardingCompleted) {
+        context.go('/select-language');
+        return;
+      }
+
+      context.go('/');
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = context.watch<ThemeProvider>();
-    final localeProvider = context.watch<LocaleProvider>();
-    final settingsProvider = context.watch<SettingsProvider>();
-    final loc = AfriLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(loc.appTitle)),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
+      body: Center(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('Theme: ${themeProvider.isDarkMode ? 'Dark' : 'Light'}'),
-            const SizedBox(height: 12),
-            SwitchListTile(
-              value: themeProvider.isDarkMode,
-              title: Text(loc.themeLabel),
-              onChanged: (_) => themeProvider.toggleTheme(),
+            SvgPicture.asset(
+              'assets/logo/Shoplon.svg',
+              width: 130,
+              colorFilter: ColorFilter.mode(
+                Theme.of(context).colorScheme.onSurface,
+                BlendMode.srcIn,
+              ),
             ),
-            const SizedBox(height: 12),
-            Text('Language: ${localeProvider.locale.languageCode}'),
+            const SizedBox(height: 16),
+            Text(
+              'Afri Commerce',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                ElevatedButton(
-                  onPressed: () => localeProvider.setLocale('en'),
-                  child: Text(loc.commonEnglish),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: () => localeProvider.setLocale('sw'),
-                  child: Text(loc.commonSwahili),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: () => settingsProvider.setOnboardingCompleted(true),
-              child: Text(loc.markOnboardingComplete),
+            Text(
+              'Shop smarter across Africa',
+              style: Theme.of(context).textTheme.bodyMedium,
             ),
           ],
         ),

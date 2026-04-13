@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/components/network_image_with_loader.dart';
 import 'package:afri_commerce/providers/orders_provider.dart';
-import 'package:afri_commerce/screens/orders/views/order_detail_screen.dart';
-import 'package:afri_commerce/screens/orders/views/order_tracking_screen.dart';
 
 class OrdersListScreen extends StatefulWidget {
   const OrdersListScreen({super.key});
@@ -101,14 +101,7 @@ class _OrdersListScreenState extends State<OrdersListScreen>
 
             return GestureDetector(
               onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => OrderDetailScreen(
-                      orderId: order.orderId,
-                    ),
-                  ),
-                );
+                context.push('/orders/${order.orderId}');
               },
               child: Card(
                 margin: const EdgeInsets.only(bottom: defaultPadding),
@@ -157,13 +150,12 @@ class _OrdersListScreenState extends State<OrdersListScreen>
                         children: [
                           // Thumbnail
                           if (ordersProvider.getOrderThumbnail(order) != null)
-                            ClipRRect(
-                              borderRadius:
-                                  BorderRadius.circular(defaultBorderRadious),
-                              child: Image.network(
+                            SizedBox(
+                              width: 60,
+                              height: 60,
+                              child: NetworkImageWithLoader(
                                 ordersProvider.getOrderThumbnail(order)!,
-                                width: 60,
-                                height: 60,
+                                radius: defaultBorderRadious,
                                 fit: BoxFit.cover,
                               ),
                             )
@@ -262,14 +254,7 @@ class _OrdersListScreenState extends State<OrdersListScreen>
       case 'Shipped':
         buttonText = 'Track';
         onPressed = () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => OrderTrackingScreen(
-                orderId: order.orderId,
-              ),
-            ),
-          );
+          context.push('/orders/${order.orderId}/tracking');
         };
         break;
       case 'Delivered':
@@ -303,14 +288,7 @@ class _OrdersListScreenState extends State<OrdersListScreen>
       default:
         buttonText = 'View';
         onPressed = () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => OrderDetailScreen(
-                orderId: order.orderId,
-              ),
-            ),
-          );
+          context.push('/orders/${order.orderId}');
         };
     }
 

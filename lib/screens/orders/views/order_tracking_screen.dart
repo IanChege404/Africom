@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/models/order_model.dart';
 import 'package:afri_commerce/providers/orders_provider.dart';
 
 class OrderTrackingScreen extends StatefulWidget {
@@ -17,27 +20,101 @@ class OrderTrackingScreen extends StatefulWidget {
 }
 
 class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
-  late GoogleMapController _mapController;
+  GoogleMapController? _mapController;
+  Timer? _trackingTimer;
 
+  static const LatLng _destinationLocation = LatLng(-1.3019, 36.7623);
+  LatLng _riderLocation = const LatLng(-1.2921, 36.8219);
   bool _mapReady = false;
+
+  final Map<String, String> _mockRider = const {
+    'name': 'James Mwangi',
+    'phone': '+254 700 123 456',
+    'avatar': 'https://i.imgur.com/IXnwbLk.png',
+  };
 
   @override
   void initState() {
     super.initState();
-    // Simulate map loading
-    Future.delayed(const Duration(milliseconds: 500), () {
-      if (mounted) {
-        setState(() => _mapReady = true);
-      }
-    });
+    _startTrackingSimulation();
   }
 
   @override
   void dispose() {
-    if (_mapReady) {
-      _mapController.dispose();
-    }
+    _trackingTimer?.cancel();
+    _mapController?.dispose();
     super.dispose();
+  }
+
+  void _startTrackingSimulation() {
+    _trackingTimer?.cancel();
+    _trackingTimer = Timer.periodic(const Duration(seconds: 6), (_) {
+      if (!mounted) return;
+
+      final latDelta = _destinationLocation.latitude - _riderLocation.latitude;
+      final lngDelta =
+          _destinationLocation.longitude - _riderLocation.longitude;
+
+      setState(() {
+        _riderLocation = LatLng(
+          _riderLocation.latitude + (latDelta * 0.08),
+          _riderLocation.longitude + (lngDelta * 0.08),
+        );
+      });
+
+      _mapController?.animateCamera(
+        CameraUpdate.newLatLng(_riderLocation),
+      );
+    });
+  }
+
+  void _onMapCreated(GoogleMapController controller) {
+    _mapController = controller;
+    if (mounted) {
+      setState(() {
+        _mapReady = true;
+      });
+    }
+  }
+
+  Set<Marker> _buildMarkers(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return {
+      Marker(
+        markerId: const MarkerId('rider'),
+        position: _riderLocation,
+        infoWindow: const InfoWindow(
+          title: 'Rider',
+          snippet: 'James is on the way',
+        ),
+        icon: BitmapDescriptor.defaultMarkerWithHue(
+          BitmapDescriptor.hueOrange,
+        ),
+      ),
+      Marker(
+        markerId: const MarkerId('destination'),
+        position: _destinationLocation,
+        infoWindow: const InfoWindow(
+          title: 'Delivery point',
+        ),
+        icon: BitmapDescriptor.defaultMarkerWithHue(
+          colorScheme.brightness == Brightness.dark
+              ? BitmapDescriptor.hueAzure
+              : BitmapDescriptor.hueGreen,
+        ),
+      ),
+    };
+  }
+
+  Set<Polyline> _buildPolylines(BuildContext context) {
+    return {
+      Polyline(
+        polylineId: const PolylineId('delivery_route'),
+        color: Theme.of(context).colorScheme.primary,
+        width: 5,
+        points: [_riderLocation, _destinationLocation],
+      ),
+    };
   }
 
   @override
@@ -82,159 +159,48 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     );
   }
 
-  Widget _buildMapSection(BuildContext context, dynamic order) {
-    // Check if Google Maps is available (requires API key configuration)
-    // For production, ensure Google Maps API key is configured in:
-    // - Android: AndroidManifest.xml
-    // - iOS: Info.plist
-
+  Widget _buildMapSection(BuildContext context, OrderModel order) {
     return Stack(
       children: [
-        // TODO: Replace with real Google Maps once API key is configured
-        // For now, showing a static map fallback
-        _buildStaticMapFallback(context, order),
-        // Loading state while map initializes
+        GoogleMap(
+          onMapCreated: _onMapCreated,
+          initialCameraPosition: CameraPosition(
+            target: _riderLocation,
+            zoom: 13.8,
+          ),
+          markers: _buildMarkers(context),
+          polylines: _buildPolylines(context),
+          myLocationButtonEnabled: false,
+          mapToolbarEnabled: false,
+          zoomControlsEnabled: false,
+        ),
         if (!_mapReady)
           Container(
-            color: Colors.grey[200],
+            color: Theme.of(context).colorScheme.surface,
             child: const Center(
               child: CircularProgressIndicator(),
             ),
           ),
+        Positioned(
+          top: defaultPadding,
+          right: defaultPadding,
+          child: FloatingActionButton.small(
+            heroTag: 'tracking_refresh',
+            onPressed: () {
+              _mapController?.animateCamera(
+                CameraUpdate.newCameraPosition(
+                  CameraPosition(target: _riderLocation, zoom: 14.5),
+                ),
+              );
+            },
+            child: const Icon(Icons.refresh),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildStaticMapFallback(BuildContext context, dynamic order) {
-    // Using a static map image from a static map service
-    // This shows the delivery route visually
-    return Container(
-      color: Colors.grey[100],
-      child: Stack(
-        children: [
-          // Static map image (from Google Static Maps API)
-          Image.network(
-            'https://maps.googleapis.com/maps/api/staticmap'
-            '?center=-1.2921,36.8219'
-            '&zoom=13'
-            '&size=600x400'
-            '&markers=color:red%7C-1.2921,36.8219'
-            '&markers=color:green%7C-1.3019,36.7623'
-            '&path=color:0x0000ff80%7Cweight:2%7C-1.2921,36.8219%7C-1.3019,36.7623'
-            '&style=feature:all%7Celement:labels%7Cvisibility:off'
-            '&key=AIzaSyA3gfYiEVx0sJGvCGdFJR6wFRAJbr5MFAY',
-            // Note: This is a demo key, replace with your actual API key
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) {
-              return _buildMapPlaceholder(context);
-            },
-          ),
-          // Rider annotation
-          Positioned(
-            left: MediaQuery.of(context).size.width * 0.4,
-            top: MediaQuery.of(context).size.height * 0.2,
-            child: Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.red,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        spreadRadius: 2,
-                        blurRadius: 4,
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.two_wheeler,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Rider',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Destination annotation
-          Positioned(
-            right: MediaQuery.of(context).size.width * 0.2,
-            bottom: MediaQuery.of(context).size.height * 0.05,
-            child: Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.green,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        spreadRadius: 2,
-                        blurRadius: 4,
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.location_on,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Delivery',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMapPlaceholder(BuildContext context) {
-    return Container(
-      color: Colors.grey[100],
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.map,
-            size: 64,
-            color: Colors.grey[400],
-          ),
-          const SizedBox(height: defaultPadding),
-          Text(
-            'Map unavailable',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Check details below',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.outline,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBottomInfo(BuildContext context, dynamic order) {
+  Widget _buildBottomInfo(BuildContext context, OrderModel order) {
     return DraggableScrollableSheet(
       initialChildSize: 1.0,
       minChildSize: 0.5,
@@ -267,7 +233,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                   ),
                   const SizedBox(height: defaultPadding),
                   // Rider Information
-                  if (order.rider != null) ...[
+                  if (order.status == 'Shipped' ||
+                      order.status == 'Processing') ...[
                     Text(
                       'Rider Information',
                       style: Theme.of(context)
@@ -280,7 +247,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       children: [
                         CircleAvatar(
                           radius: 35,
-                          backgroundImage: NetworkImage(order.rider['avatar']),
+                          backgroundImage: NetworkImage(_mockRider['avatar']!),
                         ),
                         const SizedBox(width: defaultPadding),
                         Expanded(
@@ -288,7 +255,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                order.rider['name'],
+                                _mockRider['name']!,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodyMedium
@@ -312,9 +279,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                 children: [
                                   ElevatedButton.icon(
                                     onPressed: () {
-                                      // TODO: Implement call functionality
-                                      debugPrint(
-                                          'Call ${order.rider['phone']}');
+                                      debugPrint('Call ${_mockRider['phone']}');
                                     },
                                     icon: const Icon(Icons.phone),
                                     label: const Text('Call'),
@@ -322,9 +287,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                                   const SizedBox(width: 8),
                                   ElevatedButton.icon(
                                     onPressed: () {
-                                      // TODO: Implement chat functionality
                                       debugPrint(
-                                          'Chat with ${order.rider['name']}');
+                                          'Chat with ${_mockRider['name']}');
                                     },
                                     icon: const Icon(Icons.chat),
                                     label: const Text('Chat'),
@@ -469,7 +433,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
                       const SizedBox(width: defaultPadding / 2),
                       Expanded(
                         child: Text(
-                          order.shippingAddress,
+                          order.deliveryAddress.toString(),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
@@ -493,33 +457,3 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen> {
     );
   }
 }
-
-// TODO: To enable real Google Maps, ensure:
-// 1. Android: Add API key to AndroidManifest.xml
-//    <meta-data
-//      android:name="com.google.android.geo.API_KEY"
-//      android:value="YOUR_API_KEY" />
-//
-// 2. iOS: Add API key to Info.plist
-//    <key>GMSApiKey</key>
-//    <string>YOUR_API_KEY</string>
-//
-// 3. Replace _buildMapSection to use actual GoogleMap widget:
-//    GoogleMap(
-//      onMapCreated: _onMapCreated,
-//      initialCameraPosition: CameraPosition(
-//        target: _riderLocation,
-//        zoom: 15,
-//      ),
-//      markers: {
-//        Marker(markerId: MarkerId('rider'), position: _riderLocation),
-//        Marker(markerId: MarkerId('delivery'), position: _deliveryLocation),
-//      },
-//      polylines: {
-//        Polyline(
-//          polylineId: PolylineId('route'),
-//          points: [_riderLocation, _deliveryLocation],
-//          color: Colors.blue,
-//        ),
-//      },
-//    )

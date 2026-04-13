@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/core/l10n/afri_localizations.dart';
 import 'package:afri_commerce/providers/auth_provider.dart';
-import 'package:afri_commerce/route/route_constants.dart';
 
 import 'components/login_form.dart';
 
@@ -35,6 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final Size size = MediaQuery.of(context).size;
+    final loc = AfriLocalizations.of(context);
 
     return Consumer<AuthProvider>(
       builder: (context, authProvider, _) {
@@ -52,21 +54,24 @@ class _LoginScreenState extends State<LoginScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "Welcome back!",
+                        loc.loginTitle,
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       const SizedBox(height: defaultPadding / 2),
-                      const Text(
-                        "Log in with your phone number to continue shopping.",
+                      Text(
+                        loc.loginSubtitle,
                       ),
                       const SizedBox(height: defaultPadding),
-                      LogInForm(formKey: _formKey),
+                      LogInForm(
+                        formKey: _formKey,
+                        phoneController: _phoneController,
+                        passwordController: _passwordController,
+                      ),
                       Align(
                         child: TextButton(
-                          child: const Text("Forgot password?"),
+                          child: Text(loc.forgotPasswordTitle),
                           onPressed: () {
-                            Navigator.pushNamed(
-                                context, passwordRecoveryScreenRoute);
+                            context.push('/password-recovery');
                           },
                         ),
                       ),
@@ -83,17 +88,14 @@ class _LoginScreenState extends State<LoginScreen> {
                               : () async {
                                   if (_formKey.currentState!.validate()) {
                                     final phone = _phoneController.text;
-                                    const password = '123456';
+                                    final password = _passwordController.text;
 
                                     await authProvider.loginWithPhone(
                                         phone, password);
 
                                     if (!mounted) return;
                                     if (authProvider.error == null) {
-                                      Navigator.pushNamed(
-                                        context,
-                                        'otp',
-                                      );
+                                      context.push('/otp');
                                     }
                                   }
                                 },
@@ -105,8 +107,52 @@ class _LoginScreenState extends State<LoginScreen> {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Text("Log in"),
+                              : Text(loc.logInAction),
                         ),
+                      ),
+                      const SizedBox(height: defaultPadding),
+                      Row(
+                        children: [
+                          Expanded(
+                              child: Divider(
+                                  color: Theme.of(context).dividerColor)),
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: defaultPadding / 2),
+                            child: Text(loc.orContinueWith),
+                          ),
+                          Expanded(
+                              child: Divider(
+                                  color: Theme.of(context).dividerColor)),
+                        ],
+                      ),
+                      const SizedBox(height: defaultPadding),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () {},
+                              icon: const Icon(Icons.g_mobiledata, size: 20),
+                              label: const Text('Google'),
+                            ),
+                          ),
+                          const SizedBox(width: defaultPadding / 2),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () {},
+                              icon: const Icon(Icons.facebook, size: 18),
+                              label: const Text('Facebook'),
+                            ),
+                          ),
+                          const SizedBox(width: defaultPadding / 2),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () {},
+                              icon: const Icon(Icons.apple, size: 18),
+                              label: const Text('Apple'),
+                            ),
+                          ),
+                        ],
                       ),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -114,9 +160,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           const Text("Don't have an account?"),
                           TextButton(
                             onPressed: () {
-                              Navigator.pushNamed(context, signUpScreenRoute);
+                              context.push('/signup');
                             },
-                            child: const Text("Sign up"),
+                            child: Text(loc.signupTitle),
                           )
                         ],
                       ),

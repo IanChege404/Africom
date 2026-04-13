@@ -22,7 +22,10 @@ class AfriBottomNav extends StatelessWidget {
       return badges.Badge(
         badgeContent: Text(
           '$cartBadgeCount',
-          style: const TextStyle(color: Colors.white, fontSize: 10),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onPrimary,
+            fontSize: 10,
+          ),
         ),
         child: baseIcon,
       );

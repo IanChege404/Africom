@@ -26,61 +26,68 @@ class NotificationSettingsScreen extends StatelessWidget {
                     ),
               ),
               const SizedBox(height: defaultPadding * 1.5),
-              // Order Updates Section
               _buildNotificationGroup(
                 context,
                 'Order Updates',
-                'order-updates',
-                settingsProvider.orderUpdatesEnabled,
-                (value) => settingsProvider.toggleOrderUpdates(value),
                 'Keep me updated on my orders, tracking updates, and delivery notifications',
                 Icons.local_shipping,
+                push: settingsProvider.ordersPush,
+                sms: settingsProvider.ordersSms,
+                email: settingsProvider.ordersEmail,
+                onPushChanged: (value) =>
+                    settingsProvider.setOrdersChannels(push: value),
+                onSmsChanged: (value) =>
+                    settingsProvider.setOrdersChannels(sms: value),
+                onEmailChanged: (value) =>
+                    settingsProvider.setOrdersChannels(email: value),
               ),
               const SizedBox(height: defaultPadding),
-              // Promotions Section
               _buildNotificationGroup(
                 context,
                 'Promotions',
-                'promotions',
-                settingsProvider.promotionsEnabled,
-                (value) => settingsProvider.togglePromotions(value),
                 'Get notified about sales, discounts, and exclusive offers',
                 Icons.local_offer,
+                push: settingsProvider.promotionsPush,
+                sms: settingsProvider.promotionsSms,
+                email: settingsProvider.promotionsEmail,
+                onPushChanged: (value) =>
+                    settingsProvider.setPromotionsChannels(push: value),
+                onSmsChanged: (value) =>
+                    settingsProvider.setPromotionsChannels(sms: value),
+                onEmailChanged: (value) =>
+                    settingsProvider.setPromotionsChannels(email: value),
               ),
               const SizedBox(height: defaultPadding),
-              // New Arrivals Section
-              _buildNotificationGroup(
-                context,
-                'New Arrivals',
-                'new-arrivals',
-                settingsProvider.newArrivalsEnabled,
-                (value) => settingsProvider.toggleNewArrivals(value),
-                'Be the first to know about new products in your favorite categories',
-                Icons.fiber_new,
-              ),
-              const SizedBox(height: defaultPadding),
-              // Messages Section
               _buildNotificationGroup(
                 context,
                 'Messages',
-                'messages',
-                settingsProvider.messagesEnabled,
-                (value) => settingsProvider.toggleMessages(value),
                 'Receive messages from sellers and customer support',
                 Icons.mail,
+                push: settingsProvider.messagesPush,
+                sms: settingsProvider.messagesSms,
+                email: settingsProvider.messagesEmail,
+                onPushChanged: (value) =>
+                    settingsProvider.setMessagesChannels(push: value),
+                onSmsChanged: (value) =>
+                    settingsProvider.setMessagesChannels(sms: value),
+                onEmailChanged: (value) =>
+                    settingsProvider.setMessagesChannels(email: value),
               ),
-              const SizedBox(height: defaultPadding * 2),
-              // Save button (for visual confirmation)
-              ElevatedButton(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Settings saved successfully'),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                },
-                child: const Text('Save Settings'),
+              const SizedBox(height: defaultPadding),
+              _buildNotificationGroup(
+                context,
+                'System',
+                'App updates, security alerts, and maintenance announcements',
+                Icons.settings_suggest,
+                push: settingsProvider.systemPush,
+                sms: settingsProvider.systemSms,
+                email: settingsProvider.systemEmail,
+                onPushChanged: (value) =>
+                    settingsProvider.setSystemChannels(push: value),
+                onSmsChanged: (value) =>
+                    settingsProvider.setSystemChannels(sms: value),
+                onEmailChanged: (value) =>
+                    settingsProvider.setSystemChannels(email: value),
               ),
             ],
           );
@@ -92,12 +99,16 @@ class NotificationSettingsScreen extends StatelessWidget {
   Widget _buildNotificationGroup(
     BuildContext context,
     String title,
-    String id,
-    bool isEnabled,
-    Function(bool) onChanged,
     String description,
-    IconData icon,
-  ) {
+    IconData icon, {
+    required bool push,
+    required bool sms,
+    required bool email,
+    required ValueChanged<bool> onPushChanged,
+    required ValueChanged<bool> onSmsChanged,
+    required ValueChanged<bool> onEmailChanged,
+  }) {
+    final isAnyEnabled = push || sms || email;
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
@@ -117,7 +128,7 @@ class NotificationSettingsScreen extends StatelessWidget {
                   width: 45,
                   height: 45,
                   decoration: BoxDecoration(
-                    color: isEnabled
+                    color: isAnyEnabled
                         ? Theme.of(context).colorScheme.primaryContainer
                         : Theme.of(context).colorScheme.outlineVariant,
                     borderRadius: BorderRadius.circular(defaultBorderRadious),
@@ -125,7 +136,7 @@ class NotificationSettingsScreen extends StatelessWidget {
                   child: Center(
                     child: Icon(
                       icon,
-                      color: isEnabled
+                      color: isAnyEnabled
                           ? Theme.of(context).colorScheme.primary
                           : Theme.of(context).colorScheme.outline,
                     ),
@@ -155,10 +166,34 @@ class NotificationSettingsScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: defaultPadding / 2),
-                Switch(
-                  value: isEnabled,
-                  onChanged: onChanged,
+              ],
+            ),
+            const SizedBox(height: defaultPadding / 2),
+            Row(
+              children: [
+                Expanded(
+                  child: SwitchListTile.adaptive(
+                    title: const Text('Push'),
+                    contentPadding: EdgeInsets.zero,
+                    value: push,
+                    onChanged: onPushChanged,
+                  ),
+                ),
+                Expanded(
+                  child: SwitchListTile.adaptive(
+                    title: const Text('SMS'),
+                    contentPadding: EdgeInsets.zero,
+                    value: sms,
+                    onChanged: onSmsChanged,
+                  ),
+                ),
+                Expanded(
+                  child: SwitchListTile.adaptive(
+                    title: const Text('Email'),
+                    contentPadding: EdgeInsets.zero,
+                    value: email,
+                    onChanged: onEmailChanged,
+                  ),
                 ),
               ],
             ),

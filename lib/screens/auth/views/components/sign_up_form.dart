@@ -3,24 +3,28 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/core/l10n/afri_localizations.dart';
 import 'package:afri_commerce/providers/auth_provider.dart';
 
 class SignUpForm extends StatefulWidget {
   const SignUpForm({
     super.key,
     required this.formKey,
+    required this.nameController,
+    required this.phoneController,
+    required this.passwordController,
   });
 
   final GlobalKey<FormState> formKey;
+  final TextEditingController nameController;
+  final TextEditingController phoneController;
+  final TextEditingController passwordController;
 
   @override
   State<SignUpForm> createState() => _SignUpFormState();
 }
 
 class _SignUpFormState extends State<SignUpForm> {
-  late TextEditingController _nameController;
-  late TextEditingController _phoneController;
-  late TextEditingController _passwordController;
   late TextEditingController _confirmPasswordController;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
@@ -29,23 +33,17 @@ class _SignUpFormState extends State<SignUpForm> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController();
-    _phoneController = TextEditingController();
-    _passwordController = TextEditingController();
     _confirmPasswordController = TextEditingController();
   }
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _phoneController.dispose();
-    _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
   }
 
   String? _validatePasswordMatch() {
-    if (_passwordController.text != _confirmPasswordController.text) {
+    if (widget.passwordController.text != _confirmPasswordController.text) {
       return 'Passwords do not match';
     }
     return null;
@@ -53,6 +51,7 @@ class _SignUpFormState extends State<SignUpForm> {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AfriLocalizations.of(context);
     return Consumer<AuthProvider>(
       builder: (context, authProvider, _) {
         return Form(
@@ -61,10 +60,10 @@ class _SignUpFormState extends State<SignUpForm> {
             children: [
               // Full Name
               TextFormField(
-                controller: _nameController,
+                controller: widget.nameController,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Full name is required';
+                    return loc.nameRequired;
                   }
                   if (value.length < 3) {
                     return 'Name must be at least 3 characters';
@@ -74,7 +73,7 @@ class _SignUpFormState extends State<SignUpForm> {
                 textInputAction: TextInputAction.next,
                 keyboardType: TextInputType.name,
                 decoration: InputDecoration(
-                  hintText: "Full name",
+                  hintText: loc.nameRequired.replaceAll(' is required', ''),
                   prefixIcon: Padding(
                     padding: const EdgeInsets.symmetric(
                         vertical: defaultPadding * 0.75),
@@ -126,10 +125,10 @@ class _SignUpFormState extends State<SignUpForm> {
                   Expanded(
                     flex: 3,
                     child: TextFormField(
-                      controller: _phoneController,
+                      controller: widget.phoneController,
                       validator: (value) {
                         if (value == null || value.isEmpty) {
-                          return 'Phone is required';
+                          return loc.phoneRequired;
                         }
                         if (value.length < 9) {
                           return 'Phone must be at least 9 digits';
@@ -139,7 +138,8 @@ class _SignUpFormState extends State<SignUpForm> {
                       textInputAction: TextInputAction.next,
                       keyboardType: TextInputType.phone,
                       decoration: InputDecoration(
-                        hintText: "Phone number",
+                        hintText:
+                            loc.phoneRequired.replaceAll(' is required', ''),
                         prefixText: _selectedCountryCode,
                         prefixIcon: const SizedBox(width: 0),
                         prefixStyle: Theme.of(context).textTheme.bodyMedium,
@@ -152,10 +152,10 @@ class _SignUpFormState extends State<SignUpForm> {
 
               // Password
               TextFormField(
-                controller: _passwordController,
+                controller: widget.passwordController,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
-                    return 'Password is required';
+                    return loc.passwordRequired;
                   }
                   if (value.length < 6) {
                     return 'Password must be at least 6 characters';
@@ -165,7 +165,7 @@ class _SignUpFormState extends State<SignUpForm> {
                 obscureText: _obscurePassword,
                 textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
-                  hintText: "Password",
+                  hintText: loc.passwordRequired.replaceAll(' is required', ''),
                   prefixIcon: Padding(
                     padding: const EdgeInsets.symmetric(
                         vertical: defaultPadding * 0.75),
@@ -261,7 +261,10 @@ class _SignUpFormState extends State<SignUpForm> {
                   padding: const EdgeInsets.only(top: defaultPadding / 2),
                   child: Text(
                     authProvider.error!,
-                    style: const TextStyle(color: Colors.red, fontSize: 12),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
             ],

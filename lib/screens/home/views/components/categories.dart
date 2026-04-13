@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:afri_commerce/route/screen_export.dart';
 
@@ -53,7 +54,11 @@ class Categories extends StatelessWidget {
                 isActive: index == 0,
                 press: () {
                   if (demoCategories[index].route != null) {
-                    Navigator.pushNamed(context, demoCategories[index].route!);
+                    if (demoCategories[index].route == onSaleScreenRoute) {
+                      context.push('/on-sale');
+                    } else if (demoCategories[index].route == kidsScreenRoute) {
+                      context.push('/kids');
+                    }
                   }
                 },
               ),

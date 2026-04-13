@@ -53,11 +53,11 @@ class ProfileCard extends StatelessWidget {
               ),
               child: Text(
                 proLableText,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: grandisExtendedFont,
                   fontSize: 10,
                   fontWeight: FontWeight.w500,
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onPrimary,
                   letterSpacing: 0.7,
                   height: 1,
                 ),
