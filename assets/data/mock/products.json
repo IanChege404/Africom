@@ -1,0 +1,22 @@
+[
+  {"id":"prod_1","name":"Kente Print Shirt","images":["https://picsum.photos/seed/p1/800/800"],"price":45.0,"currency":"KES","variants":{"size":["S","M","L"],"color":["Orange","Black"]},"rating":4.5,"seller":"seller_1"},
+  {"id":"prod_2","name":"Ankara Maxi Dress","images":["https://picsum.photos/seed/p2/800/800"],"price":79.0,"currency":"KES","variants":{"size":["M","L","XL"],"color":["Blue","Gold"]},"rating":4.7,"seller":"seller_1"},
+  {"id":"prod_3","name":"Leather Sandals","images":["https://picsum.photos/seed/p3/800/800"],"price":32.5,"currency":"UGX","variants":{"size":["40","41","42"],"color":["Brown","Black"]},"rating":4.3,"seller":"seller_2"},
+  {"id":"prod_4","name":"Beaded Necklace","images":["https://picsum.photos/seed/p4/800/800"],"price":18.0,"currency":"UGX","variants":{"size":["One Size"],"color":["Multi"]},"rating":4.8,"seller":"seller_7"},
+  {"id":"prod_5","name":"Dashiki Top","images":["https://picsum.photos/seed/p5/800/800"],"price":29.0,"currency":"TZS","variants":{"size":["S","M","L"],"color":["Green","White"]},"rating":4.1,"seller":"seller_3"},
+  {"id":"prod_6","name":"Woven Basket Bag","images":["https://picsum.photos/seed/p6/800/800"],"price":26.0,"currency":"TZS","variants":{"size":["Small","Large"],"color":["Natural","Black"]},"rating":4.4,"seller":"seller_3"},
+  {"id":"prod_7","name":"Afro Street Hoodie","images":["https://picsum.photos/seed/p7/800/800"],"price":52.0,"currency":"NGN","variants":{"size":["M","L","XL"],"color":["Black","Grey"]},"rating":4.0,"seller":"seller_5"},
+  {"id":"prod_8","name":"Linen Kaftan","images":["https://picsum.photos/seed/p8/800/800"],"price":61.0,"currency":"NGN","variants":{"size":["M","L"],"color":["Cream","Navy"]},"rating":4.6,"seller":"seller_8"},
+  {"id":"prod_9","name":"Handmade Earrings","images":["https://picsum.photos/seed/p9/800/800"],"price":14.0,"currency":"GHS","variants":{"size":["One Size"],"color":["Silver","Gold"]},"rating":4.9,"seller":"seller_4"},
+  {"id":"prod_10","name":"Kids Ankara Set","images":["https://picsum.photos/seed/p10/800/800"],"price":38.0,"currency":"GHS","variants":{"size":["4Y","6Y","8Y"],"color":["Red","Blue"]},"rating":4.2,"seller":"seller_6"},
+  {"id":"prod_11","name":"Running Sneakers","images":["https://picsum.photos/seed/p11/800/800"],"price":70.0,"currency":"KES","variants":{"size":["41","42","43"],"color":["White","Black"]},"rating":4.4,"seller":"seller_2"},
+  {"id":"prod_12","name":"Travel Duffel","images":["https://picsum.photos/seed/p12/800/800"],"price":55.0,"currency":"KES","variants":{"size":["30L","45L"],"color":["Olive","Black"]},"rating":4.1,"seller":"seller_8"},
+  {"id":"prod_13","name":"Minimal Wrist Watch","images":["https://picsum.photos/seed/p13/800/800"],"price":48.0,"currency":"UGX","variants":{"size":["One Size"],"color":["Black","Brown"]},"rating":4.0,"seller":"seller_5"},
+  {"id":"prod_14","name":"Cotton Polo","images":["https://picsum.photos/seed/p14/800/800"],"price":24.0,"currency":"UGX","variants":{"size":["S","M","L","XL"],"color":["Blue","White"]},"rating":3.9,"seller":"seller_2"},
+  {"id":"prod_15","name":"Classic Heels","images":["https://picsum.photos/seed/p15/800/800"],"price":43.0,"currency":"TZS","variants":{"size":["37","38","39"],"color":["Black","Nude"]},"rating":4.3,"seller":"seller_1"},
+  {"id":"prod_16","name":"Fitness Leggings","images":["https://picsum.photos/seed/p16/800/800"],"price":34.0,"currency":"TZS","variants":{"size":["S","M","L"],"color":["Purple","Black"]},"rating":4.5,"seller":"seller_6"},
+  {"id":"prod_17","name":"Ceramic Dinner Set","images":["https://picsum.photos/seed/p17/800/800"],"price":65.0,"currency":"NGN","variants":{"size":["12pcs","24pcs"],"color":["White","Pattern"]},"rating":4.2,"seller":"seller_4"},
+  {"id":"prod_18","name":"Bluetooth Earbuds","images":["https://picsum.photos/seed/p18/800/800"],"price":58.0,"currency":"NGN","variants":{"size":["Standard"],"color":["Black","White"]},"rating":4.0,"seller":"seller_8"},
+  {"id":"prod_19","name":"Aloe Vera Gel","images":["https://picsum.photos/seed/p19/800/800"],"price":12.0,"currency":"GHS","variants":{"size":["100ml","250ml"],"color":["Default"]},"rating":4.6,"seller":"seller_7"},
+  {"id":"prod_20","name":"Organic Coffee Beans","images":["https://picsum.photos/seed/p20/800/800"],"price":22.0,"currency":"GHS","variants":{"size":["500g","1kg"],"color":["Default"]},"rating":4.7,"seller":"seller_3"}
+]

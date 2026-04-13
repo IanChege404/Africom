@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:shop/constants.dart';
-import 'package:shop/models/category_model.dart';
-import 'package:shop/screens/search/views/components/search_form.dart';
+import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/models/category_model.dart';
+import 'package:afri_commerce/screens/search/views/components/search_form.dart';
 
 import 'components/expansion_category.dart';
 

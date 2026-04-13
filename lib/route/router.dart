@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shop/entry_point.dart';
 
 import 'screen_export.dart';
 
@@ -191,14 +190,30 @@ Route<dynamic> generateRoute(RouteSettings settings) {
       return MaterialPageRoute(
         builder: (context) => const ProfileScreen(),
       );
-    // case getHelpScreenRoute:
-    //   return MaterialPageRoute(
-    //     builder: (context) => const GetHelpScreen(),
-    //   );
-    // case chatScreenRoute:
-    //   return MaterialPageRoute(
-    //     builder: (context) => const ChatScreen(),
-    //   );
+    case editUserInfoScreenRoute:
+      return MaterialPageRoute(
+        builder: (context) => const EditProfileScreen(),
+      );
+    case helpCentreScreenRoute:
+      return MaterialPageRoute(
+        builder: (context) => const HelpCentreScreen(),
+      );
+    case supportChatScreenRoute:
+      return MaterialPageRoute(
+        builder: (context) => const SupportChatScreen(),
+      );
+    case getHelpScreenRoute:
+      return MaterialPageRoute(
+        builder: (context) => const HelpCentreScreen(),
+      );
+    case chatScreenRoute:
+      return MaterialPageRoute(
+        builder: (context) => const SupportChatScreen(),
+      );
+    case selectLanguageScreenRoute:
+      return MaterialPageRoute(
+        builder: (context) => const LanguageSelectionScreen(),
+      );
     case userInfoScreenRoute:
       return MaterialPageRoute(
         builder: (context) => const UserInfoScreen(),

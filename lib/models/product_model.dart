@@ -1,5 +1,5 @@
 // For demo only
-import 'package:shop/constants.dart';
+import 'package:afri_commerce/constants.dart';
 
 class ProductModel {
   final String image, brandName, title;

@@ -1,0 +1,14 @@
+[
+  {"id":"cat_1","name":"Women","icon":"assets/icons/Woman.svg"},
+  {"id":"cat_2","name":"Men","icon":"assets/icons/Man.svg"},
+  {"id":"cat_3","name":"Kids","icon":"assets/icons/Child.svg"},
+  {"id":"cat_4","name":"Accessories","icon":"assets/icons/Accessories.svg"},
+  {"id":"cat_5","name":"Footwear","icon":"assets/icons/Shop.svg"},
+  {"id":"cat_6","name":"Beauty","icon":"assets/icons/Star.svg"},
+  {"id":"cat_7","name":"Electronics","icon":"assets/icons/Category.svg"},
+  {"id":"cat_8","name":"Home","icon":"assets/icons/Stores.svg"},
+  {"id":"cat_9","name":"Sports","icon":"assets/icons/Flashlight.svg"},
+  {"id":"cat_10","name":"Bags","icon":"assets/icons/Bag.svg"},
+  {"id":"cat_11","name":"Jewelry","icon":"assets/icons/diamond.svg"},
+  {"id":"cat_12","name":"Travel","icon":"assets/icons/world_map.svg"}
+]

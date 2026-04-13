@@ -3,6 +3,18 @@ allprojects {
         google()
         mavenCentral()
     }
+
+    configurations.all {
+        resolutionStrategy {
+            eachDependency { details ->
+                if (details.requested.group == 'androidx.core' &&
+                        (details.requested.name == 'core' || details.requested.name == 'core-ktx')) {
+                    details.useVersion '1.13.1'
+                    details.because('Keep AndroidX core compatible with the current Android Gradle plugin version')
+                }
+            }
+        }
+    }
 }
 
 rootProject.buildDir = '../build'

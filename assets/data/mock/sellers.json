@@ -1,0 +1,10 @@
+[
+  {"id":"seller_1","name":"Nairobi Style Hub","rating":4.8,"distanceKm":2.3,"city":"Nairobi"},
+  {"id":"seller_2","name":"Kampala Trends","rating":4.6,"distanceKm":4.1,"city":"Kampala"},
+  {"id":"seller_3","name":"Dar Moda","rating":4.7,"distanceKm":3.2,"city":"Dar es Salaam"},
+  {"id":"seller_4","name":"Accra Luxe","rating":4.5,"distanceKm":5.8,"city":"Accra"},
+  {"id":"seller_5","name":"Lagos Urban","rating":4.4,"distanceKm":7.3,"city":"Lagos"},
+  {"id":"seller_6","name":"Mombasa Essentials","rating":4.3,"distanceKm":2.9,"city":"Mombasa"},
+  {"id":"seller_7","name":"Kigali Crafts","rating":4.9,"distanceKm":1.8,"city":"Kigali"},
+  {"id":"seller_8","name":"Abuja Select","rating":4.2,"distanceKm":6.4,"city":"Abuja"}
+]

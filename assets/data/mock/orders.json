@@ -1,0 +1,7 @@
+[
+  {"id":"order_1001","status":"pending","createdAt":"2026-04-10T09:20:00Z","total":128.5,"currency":"KES","sellerId":"seller_1"},
+  {"id":"order_1002","status":"processing","createdAt":"2026-04-09T12:10:00Z","total":259.0,"currency":"UGX","sellerId":"seller_2"},
+  {"id":"order_1003","status":"shipped","createdAt":"2026-04-08T08:00:00Z","total":89.99,"currency":"TZS","sellerId":"seller_3"},
+  {"id":"order_1004","status":"delivered","createdAt":"2026-04-04T15:42:00Z","total":412.75,"currency":"NGN","sellerId":"seller_5"},
+  {"id":"order_1005","status":"cancelled","createdAt":"2026-04-03T17:11:00Z","total":67.0,"currency":"GHS","sellerId":"seller_4"}
+]

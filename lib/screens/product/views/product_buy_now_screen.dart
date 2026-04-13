@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:shop/components/cart_button.dart';
-import 'package:shop/components/custom_modal_bottom_sheet.dart';
-import 'package:shop/components/network_image_with_loader.dart';
-import 'package:shop/screens/product/views/added_to_cart_message_screen.dart';
-import 'package:shop/screens/product/views/components/product_list_tile.dart';
-import 'package:shop/screens/product/views/location_permission_store_availability_screen.dart';
-import 'package:shop/screens/product/views/size_guide_screen.dart';
+import 'package:afri_commerce/components/cart_button.dart';
+import 'package:afri_commerce/components/custom_modal_bottom_sheet.dart';
+import 'package:afri_commerce/components/network_image_with_loader.dart';
+import 'package:afri_commerce/screens/product/views/added_to_cart_message_screen.dart';
+import 'package:afri_commerce/screens/product/views/components/product_list_tile.dart';
+import 'package:afri_commerce/screens/product/views/location_permission_store_availability_screen.dart';
+import 'package:afri_commerce/screens/product/views/size_guide_screen.dart';
 
 import '../../../constants.dart';
 import 'components/product_quantity.dart';
@@ -18,10 +18,10 @@ class ProductBuyNowScreen extends StatefulWidget {
   const ProductBuyNowScreen({super.key});
 
   @override
-  _ProductBuyNowScreenState createState() => _ProductBuyNowScreenState();
+  ProductBuyNowScreenState createState() => ProductBuyNowScreenState();
 }
 
-class _ProductBuyNowScreenState extends State<ProductBuyNowScreen> {
+class ProductBuyNowScreenState extends State<ProductBuyNowScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
