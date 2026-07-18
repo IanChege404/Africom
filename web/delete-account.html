@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Delete Account - Afri Commerce</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #FAF7F2;
+      color: #1a1a1a;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .container {
+      max-width: 480px;
+      width: 100%;
+      padding: 40px 24px;
+    }
+    .logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .logo img { height: 40px; }
+    .logo h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #C8442A;
+      margin-top: 8px;
+    }
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    }
+    h2 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: #d32f2f;
+    }
+    p {
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 12px;
+      color: #555;
+    }
+    .warning {
+      background: #fff3f3;
+      border: 1px solid #fdd;
+      border-radius: 8px;
+      padding: 16px;
+      margin: 20px 0;
+    }
+    .warning p { color: #c62828; margin: 0; }
+    ul {
+      margin: 12px 0 20px 20px;
+      font-size: 14px;
+      color: #555;
+      line-height: 1.8;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #333;
+    }
+    input[type="text"], input[type="email"], input[type="password"] {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: #C8442A; }
+    .btn-delete {
+      width: 100%;
+      padding: 14px;
+      background: #d32f2f;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 8px;
+    }
+    .btn-delete:hover { background: #b71c1c; }
+    .btn-delete:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    .btn-cancel {
+      width: 100%;
+      padding: 14px;
+      background: transparent;
+      color: #666;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .btn-cancel:hover { background: #f5f5f5; }
+    .error { color: #d32f2f; font-size: 13px; margin-top: -10px; margin-bottom: 12px; }
+    .success { color: #2e7d32; font-size: 14px; text-align: center; padding: 20px; }
+    .footer {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 12px;
+      color: #999;
+    }
+    .footer a { color: #C8442A; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">
+      <h1>Afri Commerce</h1>
+    </div>
+
+    <div class="card" id="form-card">
+      <h2>Delete Your Account</h2>
+      <p>This action is <strong>permanent and cannot be undone</strong>. Once you delete your account:</p>
+      <ul>
+        <li>All your personal data will be removed</li>
+        <li>Your order history will be deleted</li>
+        <li>Saved addresses and payment methods will be removed</li>
+        <li>Your wallet balance will be forfeited</li>
+        <li>You will be signed out immediately</li>
+      </ul>
+
+      <form id="delete-form" onsubmit="return handleSubmit(event)">
+        <label for="email">Email address used for your account</label>
+        <input type="email" id="email" name="email" required placeholder="you@example.com">
+
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required placeholder="Enter your password">
+
+        <div class="warning">
+          <p>Type <strong>DELETE</strong> in the field below to confirm.</p>
+        </div>
+
+        <label for="confirm">Confirmation</label>
+        <input type="text" id="confirm" name="confirm" required placeholder="Type DELETE" pattern="DELETE" autocomplete="off">
+
+        <div id="error-msg" class="error" style="display:none;"></div>
+
+        <button type="submit" class="btn-delete" id="delete-btn">Permanently Delete My Account</button>
+        <button type="button" class="btn-cancel" onclick="window.location.href='/'">Cancel</button>
+      </form>
+    </div>
+
+    <div class="card success" id="success-card" style="display:none;">
+      <h2 style="color:#2e7d32;">Account Deleted</h2>
+      <p>Your account and all associated data have been permanently deleted.</p>
+      <p>You may now close this page or <a href="/" style="color:#C8442A;">return to the homepage</a>.</p>
+    </div>
+
+    <div class="footer">
+      <p><a href="/privacy">Privacy Policy</a> &middot; <a href="/terms">Terms of Service</a></p>
+      <p style="margin-top:8px;">&copy; 2026 Afri Commerce. All rights reserved.</p>
+    </div>
+  </div>
+
+  <script>
+    async function handleSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('delete-btn');
+      const errorEl = document.getElementById('error-msg');
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const confirm = document.getElementById('confirm').value;
+
+      if (confirm !== 'DELETE') {
+        errorEl.textContent = 'Please type DELETE to confirm.';
+        errorEl.style.display = 'block';
+        return false;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Deleting...';
+      errorEl.style.display = 'none';
+
+      try {
+        const apiBase = 'http://10.0.2.2:3000/api';
+        const response = await fetch(apiBase + '/auth/account', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+
+        if (response.ok) {
+          document.getElementById('form-card').style.display = 'none';
+          document.getElementById('success-card').style.display = 'block';
+        } else {
+          const data = await response.json().catch(() => ({}));
+          errorEl.textContent = data.error || 'Failed to delete account. Please check your credentials.';
+          errorEl.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = 'Permanently Delete My Account';
+        }
+      } catch (err) {
+        errorEl.textContent = 'Network error. Please try again later.';
+        errorEl.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Permanently Delete My Account';
+      }
+
+      return false;
+    }
+  </script>
+</body>
+</html>

@@ -1,11 +1,15 @@
+import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/components/afri_empty_state.dart';
 import 'package:afri_commerce/components/network_image_with_loader.dart';
 import 'package:afri_commerce/providers/cart_provider.dart';
 import 'package:afri_commerce/models/cart_item_model.dart';
+import 'package:afri_commerce/models/location_model.dart';
+import 'package:afri_commerce/core/l10n/afri_localizations.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -34,62 +38,105 @@ class _CartScreenState extends State<CartScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Shopping Cart'),
+            title: Text('Cart (${cartProvider.items.length})'),
             centerTitle: true,
-          ),
-          body: Stack(
-            children: [
-              Column(
-                children: [
-                  // Cart Items List
-                  Expanded(
-                    child: ListView.builder(
-                      padding: const EdgeInsets.all(defaultPadding),
-                      itemCount: cartProvider.items.length,
-                      itemBuilder: (context, index) {
-                        final item = cartProvider.items[index];
-                        return Padding(
-                          padding:
-                              const EdgeInsets.only(bottom: defaultPadding),
-                          child: Slidable(
-                            key: Key(item.id),
-                            endActionPane: ActionPane(
-                              motion: const ScrollMotion(),
-                              dismissible: DismissiblePane(
-                                onDismissed: () {
-                                  _removeCartItem(context, cartProvider, item);
-                                },
-                              ),
-                              children: [
-                                SlidableAction(
-                                  onPressed: (context) {
-                                    _removeCartItem(
-                                        context, cartProvider, item);
-                                  },
-                                  backgroundColor:
-                                      Theme.of(context).colorScheme.error,
-                                  foregroundColor: Colors.white,
-                                  icon: Icons.delete_outline,
-                                  label: 'Delete',
-                                ),
-                              ],
+            actions: [
+              if (cartProvider.savedForLater.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(right: defaultPadding / 2),
+                  child: Center(
+                    child: GestureDetector(
+                      onTap: () => context.push('/saved-for-later'),
+                      child: Semantics(
+                        button: true,
+                        label: 'View saved items',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.bookmark),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${cartProvider.savedForLater.length}',
+                              style: Theme.of(context).textTheme.bodySmall,
                             ),
-                            child: _buildCartItemCard(
-                              context,
-                              item,
-                              cartProvider,
-                            ),
-                          ),
-                        );
-                      },
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  // Coupon Section
-                  _buildCouponSection(context, cartProvider),
-                  // Order Summary and Proceed Button
-                  _buildOrderSummary(context, cartProvider),
-                ],
+                ),
+            ],
+          ),
+          body: Column(
+            children: [
+              // Location Selector
+              _buildLocationSection(context, cartProvider),
+              // Cart Items List
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(defaultPadding),
+                  itemCount: cartProvider.items.length,
+                  itemBuilder: (context, index) {
+                    final item = cartProvider.items[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: defaultPadding),
+                      child: Slidable(
+                        key: Key(item.id),
+                        endActionPane: ActionPane(
+                          motion: const ScrollMotion(),
+                          dismissible: DismissiblePane(
+                            onDismissed: () {
+                              _removeCartItem(context, cartProvider, item);
+                            },
+                          ),
+                          children: [
+                            SlidableAction(
+                              onPressed: (context) {
+                                _removeCartItem(context, cartProvider, item);
+                              },
+                              backgroundColor:
+                                  Theme.of(context).colorScheme.error,
+                              foregroundColor: Colors.white,
+                              icon: Icons.delete_outline,
+                              label: 'Delete',
+                            ),
+                            SlidableAction(
+                              onPressed: (context) {
+                                cartProvider.saveForLater(item.id);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text('Saved for later'),
+                                    action: SnackBarAction(
+                                      label: 'Undo',
+                                      onPressed: () {
+                                        cartProvider
+                                            .moveFromSavedToCart(item.id);
+                                      },
+                                    ),
+                                  ),
+                                );
+                              },
+                              backgroundColor:
+                                  Theme.of(context).colorScheme.secondary,
+                              foregroundColor: Colors.white,
+                              icon: Icons.bookmark_outline,
+                              label: 'Save',
+                            ),
+                          ],
+                        ),
+                        child: _buildCartItemCard(
+                          context,
+                          item,
+                          cartProvider,
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
+              // Coupon Section (hidden on iOS per App Store guidelines)
+              if (!Platform.isIOS) _buildCouponSection(context, cartProvider),
+              // Order Summary and Proceed Button
+              _buildOrderSummary(context, cartProvider),
             ],
           ),
         );
@@ -188,19 +235,33 @@ class _CartScreenState extends State<CartScreen> {
                 ),
                 child: Row(
                   children: [
-                    GestureDetector(
+                    Semantics(
+                      button: true,
+                      label: 'Decrease quantity',
+                      enabled: item.quantity > 1,
                       onTap: item.quantity > 1
                           ? () => cartProvider.updateQuantity(
                               item.id, item.quantity - 1)
                           : null,
-                      child: Padding(
-                        padding: const EdgeInsets.all(4.0),
-                        child: Icon(
-                          Icons.remove,
-                          size: 16,
-                          color: item.quantity > 1
-                              ? Theme.of(context).colorScheme.primary
-                              : Theme.of(context).colorScheme.outline,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: item.quantity > 1
+                              ? () => cartProvider.updateQuantity(
+                                  item.id, item.quantity - 1)
+                              : null,
+                          borderRadius:
+                              BorderRadius.circular(defaultBorderRadious / 2),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: Icon(
+                              Icons.remove,
+                              size: 16,
+                              color: item.quantity > 1
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context).colorScheme.outline,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -211,15 +272,27 @@ class _CartScreenState extends State<CartScreen> {
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
-                    GestureDetector(
+                    Semantics(
+                      button: true,
+                      label: 'Increase quantity',
+                      enabled: true,
                       onTap: () => cartProvider.updateQuantity(
                           item.id, item.quantity + 1),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4.0),
-                        child: Icon(
-                          Icons.add,
-                          size: 16,
-                          color: Theme.of(context).colorScheme.primary,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () => cartProvider.updateQuantity(
+                              item.id, item.quantity + 1),
+                          borderRadius:
+                              BorderRadius.circular(defaultBorderRadious / 2),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12.0),
+                            child: Icon(
+                              Icons.add,
+                              size: 16,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -234,6 +307,64 @@ class _CartScreenState extends State<CartScreen> {
                     ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLocationSection(
+    BuildContext context,
+    CartProvider cartProvider,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.all(defaultPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Delivery Location',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: defaultPadding / 2),
+          Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: Theme.of(context).dividerColor),
+              borderRadius: BorderRadius.circular(defaultBorderRadious),
+            ),
+            child: DropdownButton<LocationModel>(
+              value: cartProvider.selectedLocation ?? demoLocations.first,
+              isExpanded: true,
+              underline: const SizedBox(),
+              onChanged: (LocationModel? value) {
+                if (value != null) {
+                  cartProvider.setLocation(value);
+                }
+              },
+              items: demoLocations.map((location) {
+                return DropdownMenuItem(
+                  value: location,
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: defaultPadding),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '${location.name}, ${location.country}',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        Text(
+                          'Delivery: ${location.deliveryEstimate} • Shipping: KES ${location.shippingCost.toStringAsFixed(0)}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
           ),
         ],
       ),
@@ -263,7 +394,7 @@ class _CartScreenState extends State<CartScreen> {
                     setState(() => _couponApplied = false);
                   },
                   decoration: InputDecoration(
-                    hintText: 'Enter promo code',
+                    hintText: 'Enter coupon code',
                     hintStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.outline),
                     prefixIcon: const Icon(Icons.local_offer_outlined),
@@ -273,19 +404,28 @@ class _CartScreenState extends State<CartScreen> {
                     contentPadding: const EdgeInsets.symmetric(
                         vertical: 12, horizontal: 16),
                   ),
+                  textCapitalization: TextCapitalization.characters,
                 ),
               ),
               const SizedBox(width: defaultPadding / 2),
               ElevatedButton(
                 onPressed: _couponController.text.isNotEmpty
                     ? () {
-                        cartProvider.applyCoupon(_couponController.text);
+                        final code =
+                            _couponController.text.trim().toUpperCase();
+                        cartProvider.applyCoupon(code);
                         setState(() => _couponApplied = true);
+
                         if (cartProvider.discountAmount == 0) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Invalid coupon code'),
-                              duration: Duration(seconds: 2),
+                            SnackBar(
+                              content: Text(
+                                cartProvider.couponError ??
+                                    'Invalid coupon code',
+                              ),
+                              duration: const Duration(seconds: 2),
+                              backgroundColor:
+                                  Theme.of(context).colorScheme.error,
                             ),
                           );
                           setState(() => _couponApplied = false);
@@ -396,7 +536,7 @@ class _CartScreenState extends State<CartScreen> {
             onPressed: () {
               context.push('/checkout/address');
             },
-            child: const Text('Proceed to Checkout'),
+            child: Text(AfriLocalizations.of(context).continueCheckout),
           ),
         ],
       ),
@@ -443,44 +583,14 @@ class _CartScreenState extends State<CartScreen> {
         title: const Text('Shopping Cart'),
         centerTitle: true,
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(defaultPadding),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.shopping_cart_outlined,
-                size: 80,
-                color: Theme.of(context)
-                    .textTheme
-                    .bodySmall!
-                    .color!
-                    .withValues(alpha: 0.5),
-              ),
-              const SizedBox(height: defaultPadding),
-              Text(
-                'Your Cart is Empty',
-                style: Theme.of(context).textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: defaultPadding / 2),
-              Text(
-                'Add products to your cart to get started',
-                style: Theme.of(context).textTheme.bodyMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: defaultPadding * 2),
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(context).pop();
-                },
-                icon: const Icon(Icons.arrow_back),
-                label: const Text('Continue Shopping'),
-              ),
-            ],
-          ),
-        ),
+      body: AfriEmptyState(
+        icon: Icons.shopping_cart_outlined,
+        title: 'Your Cart is Empty',
+        subtitle: 'Add products to your cart to get started',
+        ctaText: 'Continue Shopping',
+        onCtaPressed: () {
+          Navigator.of(context).pop();
+        },
       ),
     );
   }

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
+import 'package:afri_commerce/services/api_service.dart';
+import 'package:afri_commerce/services/social_auth_service.dart';
 
 class User {
   final String id;
@@ -8,6 +11,7 @@ class User {
   final String? phone;
   final String? address;
   final String? country;
+  final String? authProvider;
 
   User({
     required this.id,
@@ -17,6 +21,7 @@ class User {
     this.phone,
     this.address,
     this.country,
+    this.authProvider,
   });
 
   User copyWith({
@@ -27,6 +32,7 @@ class User {
     String? phone,
     String? address,
     String? country,
+    String? authProvider,
   }) {
     return User(
       id: id ?? this.id,
@@ -36,7 +42,34 @@ class User {
       phone: phone ?? this.phone,
       address: address ?? this.address,
       country: country ?? this.country,
+      authProvider: authProvider ?? this.authProvider,
     );
+  }
+
+  factory User.fromJson(Map<String, dynamic> json) {
+    return User(
+      id: json['id']?.toString() ?? '',
+      name: json['name'] ?? '',
+      email: json['email'] ?? '',
+      profileImage: json['profileImage'],
+      phone: json['phone'],
+      address: json['address'],
+      country: json['country'],
+      authProvider: json['authProvider'],
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'email': email,
+      'profileImage': profileImage,
+      'phone': phone,
+      'address': address,
+      'country': country,
+      'authProvider': authProvider,
+    };
   }
 }
 
@@ -49,10 +82,13 @@ class AuthProvider extends ChangeNotifier {
   // Phone authentication specific
   String? _tempPhone;
   String? _countryCode = '+255'; // Default to Tanzania
-  String? _tempOtp;
   int _otpResendCountdown = 0;
   bool _isPhoneChangeFlow = false;
   bool _phoneChangeVerified = false;
+  Timer? _otpCountdownTimer;
+  bool _isSignupFlow = false;
+  String? _tempName;
+  String? _tempPassword;
 
   User? get user => _user;
   String? get token => _token;
@@ -65,13 +101,16 @@ class AuthProvider extends ChangeNotifier {
   int get otpResendCountdown => _otpResendCountdown;
   bool get isPhoneChangeFlow => _isPhoneChangeFlow;
   bool get phoneChangeVerified => _phoneChangeVerified;
+  bool get isSignupFlow => _isSignupFlow;
+  String? get tempName => _tempName;
+  String? get tempPassword => _tempPassword;
 
   AuthProvider() {
     _checkExistingSession();
   }
 
   Future<void> _checkExistingSession() async {
-    // In a real app, check SharedPreferences or keychain for existing token
+    // In a real app, check SharedPreferences or secure storage for existing token
     _user = null;
     _token = null;
     notifyListeners();
@@ -79,8 +118,11 @@ class AuthProvider extends ChangeNotifier {
 
   void setCountryCode(String code) {
     _countryCode = code;
-    notifyListeners();
   }
+
+  // ──────────────────────────────────────────────
+  //  Phone + Password login → OTP flow
+  // ──────────────────────────────────────────────
 
   Future<void> loginWithPhone(String phone, String password) async {
     _isLoading = true;
@@ -88,23 +130,23 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Simulate API call
-      await Future.delayed(const Duration(seconds: 1));
-
-      // Mock validation
-      if (phone.isEmpty || password.isEmpty) {
-        throw 'Invalid phone or password';
-      }
-
-      if (phone.length < 9) {
-        throw 'Phone number must be at least 9 digits';
+      if (phone.isEmpty) {
+        throw 'Phone number is required';
       }
 
       _tempPhone = '${_countryCode ?? '+255'}$phone';
-      _error = null;
 
-      // Move to OTP verification
-      await _requestOtp();
+      final response = await ApiService.post(
+        '/auth/login',
+        {'phone': _tempPhone, 'password': password},
+      );
+
+      if (response['success'] != false) {
+        _error = null;
+        await _requestOtp();
+      } else {
+        throw response['error'] ?? 'Login failed';
+      }
     } catch (e) {
       _error = e.toString();
       _token = null;
@@ -120,11 +162,8 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Simulate OTP request
+      // Dev mode: hardcoded OTP. Replace with real SMS API before production.
       await Future.delayed(const Duration(seconds: 1));
-
-      // Mock OTP code for development (in real app, sent via SMS)
-      _tempOtp = '123456';
       _otpResendCountdown = 60;
       _startOtpCountdown();
 
@@ -154,11 +193,14 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void _startOtpCountdown() {
-    Future.doWhile(() async {
-      await Future.delayed(const Duration(seconds: 1));
+    _otpCountdownTimer?.cancel();
+    _otpCountdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       _otpResendCountdown--;
       notifyListeners();
-      return _otpResendCountdown > 0;
+      if (_otpResendCountdown <= 0) {
+        _otpCountdownTimer?.cancel();
+        _otpCountdownTimer = null;
+      }
     });
   }
 
@@ -168,37 +210,31 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Simulate API call
-      await Future.delayed(const Duration(seconds: 1));
-
-      if (otp.isEmpty) {
-        throw 'Please enter OTP';
-      }
-
-      if (otp.length != 6) {
+      if (otp.isEmpty || otp.length != 6) {
         throw 'OTP must be 6 digits';
       }
 
-      // Mock OTP verification (in real app, verify with backend)
-      if (otp == _tempOtp) {
-        if (_isPhoneChangeFlow && _user != null) {
-          _user = _user!.copyWith(phone: _tempPhone);
-          _phoneChangeVerified = true;
-          _isPhoneChangeFlow = false;
-        } else {
-          _token = 'mock_token_${DateTime.now().millisecondsSinceEpoch}';
-          _user = User(
-            id: '1',
-            name: 'User',
-            email: '',
-            phone: _tempPhone,
-            country: _countryCode,
-          );
-        }
-        _error = null;
-      } else {
-        throw 'Invalid OTP';
+      final response = await ApiService.post(
+        '/auth/verify-otp',
+        {'phone': _tempPhone, 'otp': otp},
+      );
+
+      final tokens = response['tokens'] as Map<String, dynamic>?;
+      final accessToken = tokens?['accessToken'] as String?;
+      if (accessToken == null) {
+        throw response['error'] ?? 'OTP verification failed';
       }
+
+      _token = accessToken;
+      ApiService.setToken(_token!);
+
+      _user = User.fromJson(response['user'] as Map<String, dynamic>);
+
+      if (_isPhoneChangeFlow) {
+        _phoneChangeVerified = true;
+        _isPhoneChangeFlow = false;
+      }
+      _error = null;
     } catch (e) {
       _error = e.toString();
       if (!_isPhoneChangeFlow) {
@@ -226,30 +262,35 @@ class AuthProvider extends ChangeNotifier {
     await _requestOtp();
   }
 
+  // ──────────────────────────────────────────────
+  //  Email login
+  // ──────────────────────────────────────────────
+
   Future<void> login(String email, String password) async {
     _isLoading = true;
     _error = null;
+    _isSignupFlow = false;
     notifyListeners();
 
     try {
-      // Simulate API call
-      await Future.delayed(const Duration(seconds: 1));
+      final response = await ApiService.post('/auth/login-email', {
+        'email': email,
+        'password': password,
+      });
 
-      // Mock validation
-      if (email.isEmpty || password.isEmpty) {
-        throw 'Invalid credentials';
+      if (response['success'] == false) {
+        throw response['error'] ?? 'Invalid credentials';
       }
 
-      _token = 'mock_token_${DateTime.now().millisecondsSinceEpoch}';
-      _user = User(
-        id: '1',
-        name: 'John Doe',
-        email: email,
-        profileImage: null,
-        phone: '+255712345678',
-      );
+      _token = response['token'];
+      ApiService.setToken(_token!);
 
-      // In a real app, store token in secure storage
+      if (response['user'] != null) {
+        _user = User.fromJson(response['user']);
+      } else {
+        throw 'Invalid server response';
+      }
+
       _error = null;
     } catch (e) {
       _error = e.toString();
@@ -261,15 +302,17 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // ──────────────────────────────────────────────
+  //  Phone signup → OTP flow
+  // ──────────────────────────────────────────────
+
   Future<void> signup(String name, String phone, String password) async {
     _isLoading = true;
     _error = null;
+    _isSignupFlow = true;
     notifyListeners();
 
     try {
-      // Simulate API call
-      await Future.delayed(const Duration(seconds: 1));
-
       if (name.isEmpty || phone.isEmpty || password.isEmpty) {
         throw 'All fields are required';
       }
@@ -278,13 +321,69 @@ class AuthProvider extends ChangeNotifier {
         throw 'Phone number must be at least 9 digits';
       }
 
+      _tempName = name;
+      _tempPassword = password;
       _tempPhone = '${_countryCode ?? '+255'}$phone';
-      _error = null;
 
-      // Move to OTP verification
+      // Register with server, then request OTP
+      final response = await ApiService.post('/auth/signup', {
+        'name': name,
+        'phone': _tempPhone,
+        'password': password,
+      });
+
+      if (response['success'] == false) {
+        throw response['error'] ?? 'Signup failed';
+      }
+
+      _error = null;
       await _requestOtp();
     } catch (e) {
       _error = e.toString();
+      _token = null;
+      _user = null;
+      _isSignupFlow = false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // ──────────────────────────────────────────────
+  //  Social login — Apple
+  // ──────────────────────────────────────────────
+
+  Future<void> signInWithApple() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final result = await SocialAuthService.signInWithApple();
+
+      final token = result['token'];
+      if (token == null) {
+        throw 'Apple sign in failed: no token received';
+      }
+
+      _token = token as String;
+      ApiService.setToken(_token!);
+
+      final userData = result['user'] as Map<String, dynamic>?;
+      if (userData != null) {
+        _user = User.fromJson(userData);
+      } else {
+        throw 'Apple sign in failed: no user data';
+      }
+
+      _error = null;
+    } catch (e) {
+      final message = e.toString();
+      if (message.contains('canceled') || message.contains('cancelled')) {
+        _error = null;
+      } else {
+        _error = message.replaceFirst('Exception: ', '');
+      }
       _token = null;
       _user = null;
     } finally {
@@ -292,23 +391,77 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  // ──────────────────────────────────────────────
+  //  Social login — Google
+  // ──────────────────────────────────────────────
+
+  Future<void> signInWithGoogle() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final result = await SocialAuthService.signInWithGoogle();
+
+      final token = result['token'];
+      if (token == null) {
+        throw 'Google sign in failed: no token received';
+      }
+
+      _token = token as String;
+      ApiService.setToken(_token!);
+
+      final userData = result['user'] as Map<String, dynamic>?;
+      if (userData != null) {
+        _user = User.fromJson(userData);
+      } else {
+        throw 'Google sign in failed: no user data';
+      }
+
+      _error = null;
+    } catch (e) {
+      final message = e.toString();
+      if (message.contains('canceled') || message.contains('cancelled')) {
+        _error = null;
+      } else {
+        _error = message.replaceFirst('Exception: ', '');
+      }
+      _token = null;
+      _user = null;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // ──────────────────────────────────────────────
+  //  Logout
+  // ──────────────────────────────────────────────
 
   Future<void> logout() async {
     _isLoading = true;
     notifyListeners();
 
     try {
-      // Simulate API call for logout
-      await Future.delayed(const Duration(milliseconds: 500));
+      if (_token != null) {
+        await ApiService.post('/auth/logout', {}, requireAuth: true)
+            .catchError((_) => <String, dynamic>{'success': true});
+      }
+
+      await SocialAuthService.signOutGoogle();
 
       _user = null;
       _token = null;
       _error = null;
       _tempPhone = null;
-      _tempOtp = null;
       _otpResendCountdown = 0;
       _isPhoneChangeFlow = false;
       _phoneChangeVerified = false;
+      _otpCountdownTimer?.cancel();
+      _otpCountdownTimer = null;
+
+      ApiService.setToken('');
     } catch (e) {
       _error = e.toString();
     } finally {
@@ -317,16 +470,39 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  @override
+  void dispose() {
+    _otpCountdownTimer?.cancel();
+    super.dispose();
+  }
+
+  // ──────────────────────────────────────────────
+  //  Profile
+  // ──────────────────────────────────────────────
+
   Future<void> updateProfile(
       String name, String? phone, String? address) async {
     if (_user == null) return;
 
     try {
+      await ApiService.put(
+        '/auth/profile',
+        {
+          'name': name,
+          'phone': phone,
+          'address': address,
+        },
+        requireAuth: true,
+      );
+
       _user = _user!.copyWith(
         name: name,
         phone: phone ?? _user!.phone,
         address: address,
       );
+      _isSignupFlow = false;
+      _tempName = null;
+      _tempPassword = null;
       notifyListeners();
     } catch (e) {
       _error = e.toString();
@@ -337,5 +513,53 @@ class AuthProvider extends ChangeNotifier {
   void clearError() {
     _error = null;
     notifyListeners();
+  }
+
+  // ──────────────────────────────────────────────
+  //  Account deletion (required by Apple & Google)
+  // ──────────────────────────────────────────────
+
+  Future<bool> deleteAccount() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final response = await ApiService.delete(
+        '/auth/account',
+        requireAuth: true,
+      );
+
+      if (response['success'] != true) {
+        throw response['error'] ?? 'Failed to delete account';
+      }
+
+      // Clear all local data
+      _user = null;
+      _token = null;
+      _tempPhone = null;
+      _otpResendCountdown = 0;
+      _isPhoneChangeFlow = false;
+      _phoneChangeVerified = false;
+      _isSignupFlow = false;
+      _tempName = null;
+      _tempPassword = null;
+      _otpCountdownTimer?.cancel();
+      _otpCountdownTimer = null;
+
+      await SocialAuthService.signOutGoogle();
+      ApiService.setToken('');
+
+      _error = null;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 }

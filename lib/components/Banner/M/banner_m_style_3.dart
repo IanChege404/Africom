@@ -77,6 +77,7 @@ class BannerMStyle3 extends StatelessWidget {
                     "assets/icons/Arrow - Right.svg",
                     colorFilter:
                         const ColorFilter.mode(Colors.black, BlendMode.srcIn),
+                    semanticsLabel: 'View offer',
                   ),
                 ),
               ),

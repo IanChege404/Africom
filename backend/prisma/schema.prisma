@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String      @id @default(cuid())
+  phone             String      @unique
+  email             String?     @unique
+  name              String
+  profileImage      String?
+  dateOfBirth       String?
+  gender            String?
+  isPhoneVerified   Boolean     @default(false)
+  isEmailVerified   Boolean     @default(false)
+  passwordHash      String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  addresses         Address[]
+  orders            Order[]
+  wallet            Wallet?
+  reviews           Review[]
+
+  @@index([phone])
+  @@index([email])
+}
+
+model Product {
+  id                String      @id @default(cuid())
+  title             String
+  description       String?
+  price             Float
+  priceAfterDiscount Float?
+  discountPercent   Int?
+  brandName         String?
+  image             String?
+  rating            Float?
+  numOfReviews      Int?
+  inStock           Boolean     @default(true)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  orderItems        OrderItem[]
+  reviews           Review[]
+
+  @@index([title])
+  @@index([brandName])
+}
+
+model Address {
+  id                String      @id @default(cuid())
+  userId            String
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  street            String
+  city              String
+  state             String
+  postalCode        String
+  country           String
+  isDefault         Boolean     @default(false)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  orders            Order[]
+
+  @@index([userId])
+}
+
+model Order {
+  id                String      @id @default(cuid())
+  userId            String
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addressId         String
+  address           Address     @relation(fields: [addressId], references: [id])
+  totalAmount       Float
+  status            String      @default("pending")
+  paymentStatus     String      @default("pending")
+  paymentMethod     String?
+  trackingNumber    String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  items             OrderItem[]
+  payment           Payment?
+
+  @@index([userId])
+  @@index([status])
+  @@index([paymentStatus])
+}
+
+model OrderItem {
+  id                String      @id @default(cuid())
+  orderId           String
+  order             Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId         String
+  product           Product     @relation(fields: [productId], references: [id])
+  quantity          Int
+  price             Float
+  createdAt         DateTime    @default(now())
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Payment {
+  id                String      @id @default(cuid())
+  orderId           String      @unique
+  order             Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount            Float
+  currency          String      @default("USD")
+  status            String      @default("pending")
+  transactionId     String?
+  errorMessage      String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@index([orderId])
+  @@index([status])
+}
+
+model Wallet {
+  id                String      @id @default(cuid())
+  userId            String      @unique
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balance           Float       @default(0)
+  currency          String      @default("USD")
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@index([userId])
+}
+
+model Review {
+  id                String      @id @default(cuid())
+  userId            String
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId         String
+  product           Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  rating            Int
+  title             String?
+  comment           String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@index([userId])
+  @@index([productId])
+}

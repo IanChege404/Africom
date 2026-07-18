@@ -4,8 +4,8 @@ import 'package:afri_commerce/theme/input_decoration_theme.dart';
 
 import '../../../constants.dart';
 
-class LocationPermissonStoreAvailabilityScreen extends StatelessWidget {
-  const LocationPermissonStoreAvailabilityScreen({super.key});
+class LocationPermissionStoreAvailabilityScreen extends StatelessWidget {
+  const LocationPermissionStoreAvailabilityScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +55,7 @@ class LocationPermissonStoreAvailabilityScreen extends StatelessWidget {
                                   .inputDecorationTheme
                                   .hintStyle!
                                   .color,
+                              excludeFromSemantics: true,
                             ),
                           ),
                         ),
@@ -69,6 +70,7 @@ class LocationPermissonStoreAvailabilityScreen extends StatelessWidget {
                               ? "assets/Illustration/Illustration-4.png"
                               : "assets/Illustration/Illustration_darkTheme_4.png",
                           height: MediaQuery.of(context).size.height * 0.3,
+                          excludeFromSemantics: true,
                         ),
                       ),
                     ),

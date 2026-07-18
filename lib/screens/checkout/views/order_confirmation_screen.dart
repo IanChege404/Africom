@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:afri_commerce/constants.dart';
 import 'package:afri_commerce/providers/cart_provider.dart';
-import 'package:afri_commerce/providers/order_provider.dart';
+import 'package:afri_commerce/providers/orders_provider.dart';
 import 'package:afri_commerce/providers/address_provider.dart';
 import 'package:afri_commerce/models/order_model.dart';
 
@@ -38,7 +38,7 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen>
   void _createOrder() {
     final cartProvider = context.read<CartProvider>();
     final addressProvider = context.read<AddressProvider>();
-    final orderProvider = context.read<OrderProvider>();
+    final orderProvider = context.read<OrdersProvider>();
 
     // Generate order ID
     _orderId =
@@ -59,7 +59,7 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen>
       discount: cartProvider.discountAmount,
       tax: cartProvider.taxAmount,
       total: cartProvider.total,
-      status: 'processing',
+      status: 'Processing',
       deliveryAddress: addressProvider.selectedAddress!,
       paymentMethod: widget.paymentMethod,
       createdAt: DateTime.now(),
@@ -297,7 +297,7 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen>
   }
 
   Widget _buildOrderDetailsPreview(BuildContext context) {
-    return Consumer<OrderProvider>(
+    return Consumer<OrdersProvider>(
       builder: (context, orderProvider, _) {
         final order = orderProvider.getOrderById(_orderId);
         if (order == null) return const SizedBox.shrink();

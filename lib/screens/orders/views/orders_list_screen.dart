@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:afri_commerce/components/afri_empty_state.dart';
 import 'package:afri_commerce/constants.dart';
 import 'package:afri_commerce/components/network_image_with_loader.dart';
 import 'package:afri_commerce/providers/orders_provider.dart';
 
 class OrdersListScreen extends StatefulWidget {
-  const OrdersListScreen({super.key});
+  const OrdersListScreen({super.key, this.initialFilter});
+
+  /// Optional initial tab, e.g. 'Delivered' or 'Cancelled'. Defaults to 'All'.
+  final String? initialFilter;
 
   @override
   State<OrdersListScreen> createState() => _OrdersListScreenState();
@@ -26,8 +30,22 @@ class _OrdersListScreenState extends State<OrdersListScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: _tabs.length, vsync: this);
+    final initialIndex = widget.initialFilter != null
+        ? _tabs.indexOf(widget.initialFilter!).clamp(0, _tabs.length - 1)
+        : 0;
+    _tabController = TabController(
+      length: _tabs.length,
+      vsync: this,
+      initialIndex: initialIndex,
+    );
     _tabController.addListener(_onTabChanged);
+    if (initialIndex != 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          context.read<OrdersProvider>().filterByStatus(_tabs[initialIndex]);
+        }
+      });
+    }
   }
 
   @override
@@ -76,18 +94,10 @@ class _OrdersListScreenState extends State<OrdersListScreen>
         final orders = ordersProvider.orders;
 
         if (orders.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.shopping_bag_outlined, size: 64),
-                const SizedBox(height: defaultPadding),
-                Text(
-                  'No orders found',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ],
-            ),
+          return AfriEmptyState(
+            icon: Icons.shopping_bag_outlined,
+            title: 'No orders found',
+            subtitle: 'Your order history will appear here',
           );
         }
 
@@ -99,96 +109,130 @@ class _OrdersListScreenState extends State<OrdersListScreen>
             final statusStyle =
                 ordersProvider.getStatusBadgeStyle(order.status);
 
-            return GestureDetector(
+            final semanticLabel =
+                'Order ${order.orderId}, ${order.status}, KES ${order.total.toStringAsFixed(2)}, ${order.cartItems.length} items';
+
+            return Semantics(
+              button: true,
+              label: semanticLabel,
               onTap: () {
                 context.push('/orders/${order.orderId}');
               },
-              child: Card(
-                margin: const EdgeInsets.only(bottom: defaultPadding),
-                child: Padding(
-                  padding: const EdgeInsets.all(defaultPadding),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Order header with ID and status
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'Order ${order.orderId}',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleSmall
-                                  ?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: defaultPadding / 2,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: statusStyle['bgColor'] as Color,
-                              borderRadius:
-                                  BorderRadius.circular(defaultBorderRadious),
-                            ),
-                            child: Text(
-                              order.status,
-                              style: TextStyle(
-                                color: statusStyle['color'] as Color,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
+              child: GestureDetector(
+                onTap: () {
+                  context.push('/orders/${order.orderId}');
+                },
+                child: Card(
+                  margin: const EdgeInsets.only(bottom: defaultPadding),
+                  child: Padding(
+                    padding: const EdgeInsets.all(defaultPadding),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Order header with ID and status
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Order ${order.orderId}',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.bold),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: defaultPadding / 2),
-                      // Item thumbnail and date
-                      Row(
-                        children: [
-                          // Thumbnail
-                          if (ordersProvider.getOrderThumbnail(order) != null)
-                            SizedBox(
-                              width: 60,
-                              height: 60,
-                              child: NetworkImageWithLoader(
-                                ordersProvider.getOrderThumbnail(order)!,
-                                radius: defaultBorderRadious,
-                                fit: BoxFit.cover,
-                              ),
-                            )
-                          else
                             Container(
-                              width: 60,
-                              height: 60,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: defaultPadding / 2,
+                                vertical: 4,
+                              ),
                               decoration: BoxDecoration(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerHighest,
+                                color: statusStyle['bgColor'] as Color,
                                 borderRadius:
                                     BorderRadius.circular(defaultBorderRadious),
                               ),
-                              child: Icon(
-                                Icons.image,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                              child: Text(
+                                order.status,
+                                style: TextStyle(
+                                  color: statusStyle['color'] as Color,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
-                          const SizedBox(width: defaultPadding),
-                          Expanded(
-                            child: Column(
+                          ],
+                        ),
+                        const SizedBox(height: defaultPadding / 2),
+                        // Item thumbnail and date
+                        Row(
+                          children: [
+                            // Thumbnail
+                            if (ordersProvider.getOrderThumbnail(order) != null)
+                              SizedBox(
+                                width: 60,
+                                height: 60,
+                                child: NetworkImageWithLoader(
+                                  ordersProvider.getOrderThumbnail(order)!,
+                                  radius: defaultBorderRadious,
+                                  fit: BoxFit.cover,
+                                ),
+                              )
+                            else
+                              Container(
+                                width: 60,
+                                height: 60,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(
+                                      defaultBorderRadious),
+                                ),
+                                child: Icon(
+                                  Icons.image,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                              ),
+                            const SizedBox(width: defaultPadding),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${order.cartItems.length} item${order.cartItems.length > 1 ? 's' : ''}',
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    order.createdAt.toString().split('.')[0],
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .outline,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: defaultPadding),
+                        // Total and action button
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${order.cartItems.length} item${order.cartItems.length > 1 ? 's' : ''}',
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  order.createdAt.toString().split('.')[0],
+                                  'Total',
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall
@@ -198,42 +242,35 @@ class _OrdersListScreenState extends State<OrdersListScreen>
                                             .outline,
                                       ),
                                 ),
+                                Text(
+                                  'KES ${order.total.toStringAsFixed(2)}',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                ),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: defaultPadding),
-                      // Total and action button
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Total',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(
-                                      color:
-                                          Theme.of(context).colorScheme.outline,
-                                    ),
-                              ),
-                              Text(
-                                'KES ${order.total.toStringAsFixed(2)}',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                          _buildActionButton(context, order, ordersProvider),
-                        ],
-                      ),
-                    ],
+                            Row(
+                              children: [
+                                if (order.status == 'Processing') ...[
+                                  TextButton(
+                                    onPressed: () {
+                                      context.push(
+                                          '/orders/${order.orderId}/cancel');
+                                    },
+                                    child: const Text('Cancel'),
+                                  ),
+                                  const SizedBox(width: defaultPadding / 2),
+                                ],
+                                _buildActionButton(
+                                    context, order, ordersProvider),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

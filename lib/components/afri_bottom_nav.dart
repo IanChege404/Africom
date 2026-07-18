@@ -17,17 +17,22 @@ class AfriBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget icon(String path, {bool badge = false}) {
-      final baseIcon = SvgPicture.asset(path, height: 22);
+      final baseIcon =
+          SvgPicture.asset(path, height: 22, excludeFromSemantics: true);
       if (!badge || cartBadgeCount <= 0) return baseIcon;
-      return badges.Badge(
-        badgeContent: Text(
-          '$cartBadgeCount',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onPrimary,
-            fontSize: 10,
+      return Semantics(
+        label:
+            'Cart, $cartBadgeCount ${cartBadgeCount == 1 ? 'item' : 'items'}',
+        child: badges.Badge(
+          badgeContent: Text(
+            '$cartBadgeCount',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onPrimary,
+              fontSize: 10,
+            ),
           ),
+          child: baseIcon,
         ),
-        child: baseIcon,
       );
     }
 

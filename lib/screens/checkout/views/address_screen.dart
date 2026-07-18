@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:afri_commerce/components/afri_empty_state.dart';
 import 'package:afri_commerce/constants.dart';
 import 'package:afri_commerce/providers/address_provider.dart';
 import 'package:afri_commerce/models/address_model.dart';
@@ -43,37 +44,10 @@ class AddressScreen extends StatelessWidget {
                           );
                         },
                       )
-                    : Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(defaultPadding),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.location_off_outlined,
-                                size: 80,
-                                color: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall!
-                                    .color!
-                                    .withValues(alpha: 0.5),
-                              ),
-                              const SizedBox(height: defaultPadding),
-                              Text(
-                                'No Addresses Yet',
-                                style:
-                                    Theme.of(context).textTheme.headlineSmall,
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: defaultPadding / 2),
-                              Text(
-                                'Add a delivery address to proceed',
-                                style: Theme.of(context).textTheme.bodyMedium,
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        ),
+                    : AfriEmptyState(
+                        icon: Icons.location_off_outlined,
+                        title: 'No Addresses Yet',
+                        subtitle: 'Add a delivery address to proceed',
                       ),
               ),
               // Add Address Button and Continue Button

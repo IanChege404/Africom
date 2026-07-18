@@ -27,10 +27,14 @@ class WalletProvider extends ChangeNotifier {
   double _balance = 15000.0;
   final List<Transaction> _transactions = [];
   String _selectedFilter = 'All';
+  bool _isLoading = false;
+  String? _error;
 
   double get balance => _balance;
   List<Transaction> get transactions => _filteredTransactions;
   String get selectedFilter => _selectedFilter;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
 
   List<Transaction> get _filteredTransactions {
     if (_selectedFilter == 'All') {
@@ -128,11 +132,19 @@ class WalletProvider extends ChangeNotifier {
   }
 
   Future<void> _loadFromPreferences() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
     try {
       final prefs = await SharedPreferences.getInstance();
       _balance = prefs.getDouble('wallet_balance') ?? _balance;
     } catch (e) {
       debugPrint('Error loading wallet from preferences: $e');
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
@@ -142,6 +154,7 @@ class WalletProvider extends ChangeNotifier {
       await prefs.setDouble('wallet_balance', _balance);
     } catch (e) {
       debugPrint('Error saving wallet to preferences: $e');
+      _error = e.toString();
     }
   }
 
@@ -157,6 +170,10 @@ class WalletProvider extends ChangeNotifier {
     String description,
     String paymentMethod,
   ) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
     try {
       _balance += amount;
       final transaction = Transaction(
@@ -171,14 +188,21 @@ class WalletProvider extends ChangeNotifier {
       );
       _transactions.insert(0, transaction);
       await _saveToPreferences();
-      notifyListeners();
     } catch (e) {
       debugPrint('Error adding credit: $e');
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
   /// Debit from wallet
   Future<void> debit(double amount, String description) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
     try {
       if (_balance >= amount) {
         _balance -= amount;
@@ -193,12 +217,16 @@ class WalletProvider extends ChangeNotifier {
         );
         _transactions.insert(0, transaction);
         await _saveToPreferences();
-        notifyListeners();
       } else {
         debugPrint('Insufficient balance');
+        _error = 'Insufficient balance';
       }
     } catch (e) {
       debugPrint('Error debiting wallet: $e');
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
@@ -286,6 +314,7 @@ class WalletProvider extends ChangeNotifier {
   }
 
   void clearTransactionHistory() {
+    _error = null;
     _transactions.clear();
     notifyListeners();
   }

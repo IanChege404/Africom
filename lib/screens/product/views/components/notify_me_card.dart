@@ -58,6 +58,7 @@ class NotifyMeCard extends StatelessWidget {
                     child: SvgPicture.asset(
                       "assets/icons/Notification.svg",
                       color: Theme.of(context).colorScheme.onPrimary,
+                      excludeFromSemantics: true,
                     ),
                   ),
                 ),

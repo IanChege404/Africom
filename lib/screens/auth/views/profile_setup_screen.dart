@@ -143,39 +143,22 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: authProvider.isLoading
-                          ? null
-                          : () async {
-                              final displayName =
-                                  _displayNameController.text.trim();
-                              if (displayName.isEmpty) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content:
-                                        Text('Please enter a display name'),
-                                  ),
-                                );
-                                return;
-                              }
+                      onPressed: () {
+                        final displayName = _displayNameController.text.trim();
+                        if (displayName.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Please enter a display name'),
+                            ),
+                          );
+                          return;
+                        }
 
-                              await authProvider.signup(
-                                displayName,
-                                widget.phone,
-                                widget.password,
-                              );
-
-                              if (!mounted) return;
-                              if (authProvider.error == null) {
-                                context.push('/otp');
-                              }
-                            },
-                      child: authProvider.isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Continue to Verification'),
+                        authProvider.updateProfile(
+                            displayName, widget.phone, null);
+                        context.go('/');
+                      },
+                      child: const Text('Complete Profile'),
                     ),
                   ),
                 ],

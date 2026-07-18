@@ -47,6 +47,38 @@ class AfriLocalizations {
       'languageLabel': 'Toggle language',
       'markOnboardingComplete': 'Mark onboarding complete',
       'showcaseTitle': 'Components Showcase (Dev)',
+      // Cart & Checkout
+      'addToCart': 'Add to Cart',
+      'viewCart': 'View Cart',
+      'checkout': 'Checkout',
+      'cartEmpty': 'Your cart is empty',
+      'subtotal': 'Subtotal',
+      'shipping': 'Shipping',
+      'total': 'Total',
+      'quantity': 'Quantity',
+      'remove': 'Remove',
+      'continueCheckout': 'Continue to Checkout',
+      'selectPaymentMethod': 'Select Payment Method',
+      'enterCardDetails': 'Enter Card Details',
+      // Product
+      'addedToCart': 'Added to cart',
+      'removeFromWishlist': 'Remove from Wishlist',
+      'addToWishlist': 'Add to Wishlist',
+      'price': 'Price',
+      'outOfStock': 'Out of Stock',
+      'inStock': 'In Stock',
+      // Common actions
+      'cancel': 'Cancel',
+      'delete': 'Delete',
+      'edit': 'Edit',
+      'back': 'Back',
+      'next': 'Next',
+      'submit': 'Submit',
+      'confirm': 'Confirm',
+      'loading': 'Loading...',
+      'error': 'Error',
+      'success': 'Success',
+      'tryAgain': 'Try Again',
     },
     'sw': {
       'appTitle': 'Afri Commerce',
@@ -79,6 +111,38 @@ class AfriLocalizations {
       'languageLabel': 'Badilisha lugha',
       'markOnboardingComplete': 'Kamilisha utangulizi',
       'showcaseTitle': 'Mionyesho ya Vipengele (Dev)',
+      // Cart & Checkout
+      'addToCart': 'Ongeza kwenye Karata',
+      'viewCart': 'Tazama Karata',
+      'checkout': 'Malipo',
+      'cartEmpty': 'Karata yako ni tupu',
+      'subtotal': 'Jumla ya Sehemu',
+      'shipping': 'Utoaji',
+      'total': 'Jumla',
+      'quantity': 'Kiasi',
+      'remove': 'Ondoa',
+      'continueCheckout': 'Endelea kwenye Malipo',
+      'selectPaymentMethod': 'Chagua Njia ya Malipo',
+      'enterCardDetails': 'Ingiza Maelezo ya Kadi',
+      // Product
+      'addedToCart': 'Imeongezwa kwenye karata',
+      'removeFromWishlist': 'Ondoa kwenye Orodha ya Matakano',
+      'addToWishlist': 'Ongeza kwenye Orodha ya Matakano',
+      'price': 'Bei',
+      'outOfStock': 'Hakuna Stoki',
+      'inStock': 'Ipo Stoki',
+      // Common actions
+      'cancel': 'Ghairi',
+      'delete': 'Futa',
+      'edit': 'Hariri',
+      'back': 'Rudi',
+      'next': 'Inayofuata',
+      'submit': 'Wasilisha',
+      'confirm': 'Thibitisha',
+      'loading': 'Inapakia...',
+      'error': 'Hitilafu',
+      'success': 'Mafanikio',
+      'tryAgain': 'Jaribu Tena',
     },
   };
 
@@ -114,6 +178,35 @@ class AfriLocalizations {
   String get languageLabel => _t('languageLabel');
   String get markOnboardingComplete => _t('markOnboardingComplete');
   String get showcaseTitle => _t('showcaseTitle');
+  String get addToCart => _t('addToCart');
+  String get viewCart => _t('viewCart');
+  String get checkout => _t('checkout');
+  String get cartEmpty => _t('cartEmpty');
+  String get subtotal => _t('subtotal');
+  String get shipping => _t('shipping');
+  String get total => _t('total');
+  String get quantity => _t('quantity');
+  String get remove => _t('remove');
+  String get continueCheckout => _t('continueCheckout');
+  String get selectPaymentMethod => _t('selectPaymentMethod');
+  String get enterCardDetails => _t('enterCardDetails');
+  String get addedToCart => _t('addedToCart');
+  String get removeFromWishlist => _t('removeFromWishlist');
+  String get addToWishlist => _t('addToWishlist');
+  String get price => _t('price');
+  String get outOfStock => _t('outOfStock');
+  String get inStock => _t('inStock');
+  String get cancel => _t('cancel');
+  String get delete => _t('delete');
+  String get edit => _t('edit');
+  String get back => _t('back');
+  String get next => _t('next');
+  String get submit => _t('submit');
+  String get confirm => _t('confirm');
+  String get loading => _t('loading');
+  String get error => _t('error');
+  String get success => _t('success');
+  String get tryAgain => _t('tryAgain');
 }
 
 class _AfriLocalizationsDelegate

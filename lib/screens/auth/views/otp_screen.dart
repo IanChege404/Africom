@@ -64,9 +64,34 @@ class _OtpScreenState extends State<OtpScreen> {
                   ),
                   const SizedBox(height: defaultPadding / 2),
                   Text(
-                    "We sent a 6-digit code to ${authProvider.tempPhone ?? 'your phone'}",
+                    "We sent a 6-digit verification code to",
                     style: Theme.of(context).textTheme.bodyMedium,
                     textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: defaultPadding / 4),
+                  Text(
+                    authProvider.tempPhone ?? 'your phone',
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: defaultPadding),
+                  Container(
+                    padding: const EdgeInsets.all(defaultPadding / 2),
+                    decoration: BoxDecoration(
+                      color:
+                          Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(defaultBorderRadious),
+                    ),
+                    child: Text(
+                      'Demo OTP: 123456',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).primaryColor,
+                            fontWeight: FontWeight.w500,
+                          ),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                   const SizedBox(height: defaultPadding * 2),
 
@@ -174,6 +199,9 @@ class _OtpScreenState extends State<OtpScreen> {
 
   Future<void> _verifyOtp(
       BuildContext context, AuthProvider authProvider, String otp) async {
+    final nav = GoRouter.of(context);
+    final userProvider = context.read<UserProvider>();
+
     await authProvider.verifyOtp(otp);
 
     if (!mounted) return;
@@ -181,16 +209,24 @@ class _OtpScreenState extends State<OtpScreen> {
     if (authProvider.phoneChangeVerified) {
       final updatedPhone = authProvider.user?.phone;
       if (updatedPhone != null && updatedPhone.isNotEmpty) {
-        await context.read<UserProvider>().verifyPhone(updatedPhone);
+        await userProvider.verifyPhone(updatedPhone);
       }
       authProvider.consumePhoneChangeVerification();
       if (!mounted) return;
-      context.pop(true);
+      nav.pop(true);
       return;
     }
 
     if (authProvider.isAuthenticated) {
-      context.go('/');
+      if (authProvider.isSignupFlow) {
+        nav.push('/profile-setup', extra: {
+          'name': authProvider.tempName ?? '',
+          'phone': authProvider.tempPhone ?? '',
+          'password': authProvider.tempPassword ?? '',
+        });
+      } else {
+        nav.go('/');
+      }
     } else if (authProvider.error != null) {
       HapticFeedback.heavyImpact();
       setState(() {

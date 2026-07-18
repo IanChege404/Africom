@@ -23,8 +23,12 @@ List<CategoryModel> demoCategories = [
       name: "On Sale",
       svgSrc: "assets/icons/Sale.svg",
       route: onSaleScreenRoute),
-  CategoryModel(name: "Man's", svgSrc: "assets/icons/Man.svg"),
-  CategoryModel(name: "Woman’s", svgSrc: "assets/icons/Woman.svg"),
+  CategoryModel(
+      name: "Man’s", svgSrc: "assets/icons/Man.svg", route: mensScreenRoute),
+  CategoryModel(
+      name: "Woman’s",
+      svgSrc: "assets/icons/Woman.svg",
+      route: womensScreenRoute),
   CategoryModel(
       name: "Kids", svgSrc: "assets/icons/Child.svg", route: kidsScreenRoute),
 ];
@@ -54,11 +58,8 @@ class Categories extends StatelessWidget {
                 isActive: index == 0,
                 press: () {
                   if (demoCategories[index].route != null) {
-                    if (demoCategories[index].route == onSaleScreenRoute) {
-                      context.push('/on-sale');
-                    } else if (demoCategories[index].route == kidsScreenRoute) {
-                      context.push('/kids');
-                    }
+                    final routeName = demoCategories[index].route!;
+                    context.push('/$routeName');
                   }
                 },
               ),
@@ -90,8 +91,11 @@ class CategoryBtn extends StatelessWidget {
       onTap: press,
       borderRadius: const BorderRadius.all(Radius.circular(30)),
       child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: defaultPadding),
+        height: 48,
+        padding: const EdgeInsets.symmetric(
+          horizontal: defaultPadding,
+          vertical: defaultPadding / 4,
+        ),
         decoration: BoxDecoration(
           color: isActive ? primaryColor : Colors.transparent,
           border: Border.all(

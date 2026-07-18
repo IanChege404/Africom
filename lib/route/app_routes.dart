@@ -1,6 +1,4 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'dart:async';
@@ -8,6 +6,38 @@ import 'package:afri_commerce/providers/auth_provider.dart';
 import 'package:afri_commerce/providers/settings_provider.dart';
 import 'package:afri_commerce/route/route_constants.dart';
 import 'screen_export.dart';
+
+/// Safely casts a GoRouterState.extra payload to a typed map.
+///
+/// Never throws: returns null if [extra] is null or is not actually a
+/// `Map<String, dynamic>` (e.g. a malformed/forged deep link payload),
+/// instead of letting an unsafe `as` cast crash the screen.
+Map<String, dynamic>? _safeExtraMap(Object? extra) {
+  if (extra is Map<String, dynamic>) return extra;
+  return null;
+}
+
+/// Extracts a non-empty [String] value for [key] from [map], or null if
+/// the key is absent, the value isn't a String, or it's blank.
+String? _extraString(Map<String, dynamic>? map, String key) {
+  final value = map?[key];
+  if (value is String && value.trim().isNotEmpty) return value;
+  return null;
+}
+
+/// Extracts a [bool] value for [key] from [map], or null if absent/invalid.
+bool? _extraBool(Map<String, dynamic>? map, String key) {
+  final value = map?[key];
+  return value is bool ? value : null;
+}
+
+/// Extracts a positive [double] value for [key] from [map], or null if
+/// absent, not numeric, or not greater than zero.
+double? _extraPositiveDouble(Map<String, dynamic>? map, String key) {
+  final value = map?[key];
+  if (value is num && value > 0) return value.toDouble();
+  return null;
+}
 
 GoRouter createAppRouter({
   required AuthProvider authProvider,
@@ -26,10 +56,40 @@ GoRouter createAppRouter({
           location == '/password-recovery' ||
           location == '/profile-setup' ||
           location == '/otp';
-      final isPublicRoute = location == '/splash' ||
-          location == '/onboarding' ||
-          location == '/select-language' ||
-          location == '/terms-of-service';
+
+      // Routes accessible without login (browsing allowed)
+      final isBrowseableRoute = location == '/' ||
+          location == '/home' ||
+          location.startsWith('/product-details/') ||
+          location.startsWith('/shop/') ||
+          location == '/search' ||
+          location == '/discover' ||
+          location == '/kids' ||
+          location == '/mens' ||
+          location == '/womans' ||
+          location == '/on-sale' ||
+          location == '/brand' ||
+          location.startsWith('/reviews/') ||
+          location == '/notifications' ||
+          location == '/no-notification' ||
+          location == '/notification-options';
+
+      // Routes that require authentication
+      final isProtectedRoute = location == '/cart' ||
+          location == '/checkout' ||
+          location.startsWith('/checkout/') ||
+          location == '/orders' ||
+          location.startsWith('/orders/') ||
+          location == '/profile' ||
+          location == '/wallet' ||
+          location == '/empty-wallet' ||
+          location == '/addresses' ||
+          location == '/edit-user-info' ||
+          location == '/saved-for-later' ||
+          location == '/user-info' ||
+          location == '/setup-fingerprint' ||
+          location == '/setup-faceid' ||
+          location == '/current-password';
 
       if (!isOnboardingDone &&
           location != '/onboarding' &&
@@ -39,13 +99,20 @@ GoRouter createAppRouter({
       }
 
       if (isOnboardingDone && location == '/onboarding') {
-        return isAuthenticated ? '/' : '/login';
+        return isAuthenticated ? '/' : '/';
       }
 
-      if (!isAuthenticated && !isAuthRoute && !isPublicRoute) {
+      // Allow browsing without login
+      if (!isAuthenticated && isBrowseableRoute) {
+        return null; // Allow access without login
+      }
+
+      // Redirect to login only when trying to access protected routes
+      if (!isAuthenticated && isProtectedRoute) {
         return '/login';
       }
 
+      // Redirect away from auth routes if already logged in
       if (isAuthenticated && isAuthRoute) {
         if (location == '/otp' && authProvider.isPhoneChangeFlow) {
           return null;
@@ -66,10 +133,10 @@ GoRouter createAppRouter({
       ),
       GoRoute(
         path: '/onboarding',
-        name: onbordingScreenRoute,
+        name: onboardingScreenRoute,
         pageBuilder: (context, state) => _buildSlidePage(
           state: state,
-          child: const OnBordingScreen(),
+          child: const OnboardingScreen(),
         ),
       ),
       GoRoute(
@@ -137,6 +204,24 @@ GoRouter createAppRouter({
         ),
       ),
       GoRoute(
+        path: '/saved-for-later',
+        name: 'savedForLater',
+        pageBuilder: (context, state) => _buildFadePage(
+          state: state,
+          child: const SavedForLaterScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/shop/:id',
+        name: 'shop',
+        pageBuilder: (context, state) => _buildFadePage(
+          state: state,
+          child: ShopScreen(
+            sellerId: state.pathParameters['id']!,
+          ),
+        ),
+      ),
+      GoRoute(
         path: '/profile',
         name: profileScreenRoute,
         pageBuilder: (context, state) => _buildFadePage(
@@ -156,6 +241,17 @@ GoRouter createAppRouter({
         },
       ),
       GoRoute(
+        path: '/product/buy-now/:id',
+        name: buyNowScreenRoute,
+        pageBuilder: (context, state) {
+          final productId = state.pathParameters['id'] ?? 'fallback';
+          return _buildSlidePage(
+            state: state,
+            child: ProductBuyNowScreen(productId: productId),
+          );
+        },
+      ),
+      GoRoute(
         path: '/search',
         name: searchScreenRoute,
         pageBuilder: (context, state) => _buildSlidePage(
@@ -169,14 +265,6 @@ GoRouter createAppRouter({
         pageBuilder: (context, state) => _buildSlidePage(
           state: state,
           child: const NotificationsListScreen(),
-        ),
-      ),
-      GoRoute(
-        path: '/preferences',
-        name: preferencesScreenRoute,
-        pageBuilder: (context, state) => _buildSlidePage(
-          state: state,
-          child: const PreferencesScreen(),
         ),
       ),
       GoRoute(
@@ -268,10 +356,20 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/checkout/mpesa-processing',
         name: 'checkout_mpesa_processing',
+        redirect: (context, state) {
+          final data = _safeExtraMap(state.extra);
+          final phone = _extraString(data, 'phone');
+          final amount = _extraPositiveDouble(data, 'amount');
+          // Payment details are required for this screen to make sense;
+          // a missing/malformed payload sends the user back to checkout
+          // instead of crashing on a null/invalid phone or amount.
+          if (phone == null || amount == null) return '/checkout';
+          return null;
+        },
         pageBuilder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          final phone = extra?['phone'] as String? ?? '';
-          final amount = extra?['amount'] as double? ?? 0.0;
+          final data = _safeExtraMap(state.extra);
+          final phone = _extraString(data, 'phone') ?? '';
+          final amount = _extraPositiveDouble(data, 'amount') ?? 0.0;
           return _buildSlidePage(
             state: state,
             child: MPesaProcessingScreen(phone: phone, amount: amount),
@@ -282,9 +380,12 @@ GoRouter createAppRouter({
         path: '/checkout/confirmation',
         name: thanksForOrderScreenRoute,
         pageBuilder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          final paymentMethod = extra?['paymentMethod'] as String? ?? 'mpesa';
-          final success = extra?['success'] as bool? ?? true;
+          // paymentMethod/success are cosmetic and have safe defaults, so a
+          // malformed or absent extra payload falls back gracefully instead
+          // of throwing on an unsafe cast.
+          final data = _safeExtraMap(state.extra);
+          final paymentMethod = _extraString(data, 'paymentMethod') ?? 'mpesa';
+          final success = _extraBool(data, 'success') ?? true;
           return _buildSlidePage(
             state: state,
             child: OrderConfirmationScreen(
@@ -335,6 +436,22 @@ GoRouter createAppRouter({
         ),
       ),
       GoRoute(
+        path: '/mens',
+        name: mensScreenRoute,
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const MensScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/womans',
+        name: womensScreenRoute,
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const WomansScreen(),
+        ),
+      ),
+      GoRoute(
         path: '/reviews/:productId',
         name: productReviewsScreenRoute,
         pageBuilder: (context, state) {
@@ -364,26 +481,40 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/notification-permission',
         name: notificationPermissionScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Notification Permission'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const NotificationPermissionScreen(),
+        ),
       ),
       GoRoute(
         path: '/preferred-language',
-        name: preferredLanuageScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Preferred Language'),
+        name: preferredLanguageScreenRoute,
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const LanguageSelectionScreen(),
+        ),
       ),
       GoRoute(
         path: '/profile-setup',
         name: profileSetupScreenRoute,
+        redirect: (context, state) {
+          // This screen only makes sense as a continuation of the signup
+          // flow. If extra is present but isn't the expected map shape
+          // (e.g. a forged/garbled deep link), bounce back to signup
+          // instead of letting a bad cast crash the screen.
+          if (state.extra != null && _safeExtraMap(state.extra) == null) {
+            return '/signup';
+          }
+          return null;
+        },
         pageBuilder: (context, state) {
-          final extra = state.extra as Map<String, String>?;
+          final data = _safeExtraMap(state.extra);
           return _buildSlidePage(
             state: state,
             child: ProfileSetupScreen(
-              name: extra?['name'] ?? '',
-              phone: extra?['phone'] ?? '',
-              password: extra?['password'] ?? '',
+              name: _extraString(data, 'name') ?? '',
+              phone: _extraString(data, 'phone') ?? '',
+              password: _extraString(data, 'password') ?? '',
             ),
           );
         },
@@ -391,14 +522,18 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/signup-verification',
         name: signUpVerificationScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Signup Verification'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const OtpScreen(),
+        ),
       ),
       GoRoute(
         path: '/verification-method',
         name: verificationMethodScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Verification Method'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const VerificationMethodScreen(),
+        ),
       ),
       GoRoute(
         path: '/otp',
@@ -411,20 +546,26 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/new-password',
         name: newPasswordScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'New Password'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const NewPasswordScreen(),
+        ),
       ),
       GoRoute(
         path: '/done-reset-password',
         name: doneResetPasswordScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Done Reset Password'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const DoneResetPasswordScreen(),
+        ),
       ),
       GoRoute(
         path: '/terms-of-service',
         name: termsOfServicesScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Terms of Services'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const TermsOfServiceScreen(),
+        ),
       ),
       GoRoute(
         path: '/no-internet',
@@ -471,7 +612,7 @@ GoRouter createAppRouter({
         name: locationPermissionStateScreenRoute,
         pageBuilder: (context, state) => _buildSlidePage(
           state: state,
-          child: const LocationPermissonStoreAvailabilityScreen(),
+          child: const LocationPermissionStoreAvailabilityScreen(),
         ),
       ),
       GoRoute(
@@ -485,64 +626,73 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/setup-fingerprint',
         name: setupFingerprintScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Setup Fingerprint'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const SetupBiometricScreen(type: BiometricType.fingerprint),
+        ),
       ),
       GoRoute(
         path: '/setup-faceid',
         name: setupFaceIdScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Setup Face ID'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const SetupBiometricScreen(type: BiometricType.faceId),
+        ),
       ),
       GoRoute(
         path: '/brand',
         name: brandScreenRoute,
-        pageBuilder: (context, state) => _placeholderPage(state, 'Brand'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const BrandScreen(),
+        ),
       ),
       GoRoute(
         path: '/discover-with-image',
         name: discoverWithImageScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Discover with Image'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const DiscoverWithImageScreen(),
+        ),
       ),
       GoRoute(
-        path: '/sub-discover',
+        path: '/sub-discover/:categoryName',
         name: subDiscoverScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Sub Discover'),
+        pageBuilder: (context, state) {
+          final categoryName =
+              state.pathParameters['categoryName'] ?? 'Category';
+          return _buildSlidePage(
+            state: state,
+            child: SubDiscoverScreen(categoryName: categoryName),
+          );
+        },
       ),
       GoRoute(
-        path: '/add-reviews',
+        path: '/add-reviews/:productId',
         name: addReviewsScreenRoute,
-        pageBuilder: (context, state) => _placeholderPage(state, 'Add Reviews'),
+        pageBuilder: (context, state) {
+          final productId = state.pathParameters['productId'] ?? '1';
+          return _buildSlidePage(
+            state: state,
+            child: AddReviewScreen(productId: productId),
+          );
+        },
       ),
       GoRoute(
         path: '/search-history',
         name: searchHistoryScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Search History'),
-      ),
-      GoRoute(
-        path: '/get-help',
-        name: getHelpScreenRoute,
         pageBuilder: (context, state) => _buildSlidePage(
           state: state,
-          child: const HelpCentreScreen(),
-        ),
-      ),
-      GoRoute(
-        path: '/chat',
-        name: chatScreenRoute,
-        pageBuilder: (context, state) => _buildSlidePage(
-          state: state,
-          child: const SupportChatScreen(),
+          child: const SearchHistoryScreen(),
         ),
       ),
       GoRoute(
         path: '/current-password',
         name: currentPasswordScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Current Password'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const CurrentPasswordScreen(),
+        ),
       ),
       GoRoute(
         path: '/edit-user-info',
@@ -561,14 +711,6 @@ GoRouter createAppRouter({
         ),
       ),
       GoRoute(
-        path: '/enable-notification',
-        name: enableNotificationScreenRoute,
-        pageBuilder: (context, state) => _buildSlidePage(
-          state: state,
-          child: const NotificationSettingsScreen(),
-        ),
-      ),
-      GoRoute(
         path: '/notification-options',
         name: notificationOptionsScreenRoute,
         pageBuilder: (context, state) => _buildSlidePage(
@@ -579,49 +721,69 @@ GoRouter createAppRouter({
       GoRoute(
         path: '/no-address',
         name: noAddressScreenRoute,
-        pageBuilder: (context, state) => _placeholderPage(state, 'No Address'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const NoAddressScreen(),
+        ),
       ),
       GoRoute(
         path: '/add-new-addresses',
         name: addNewAddressesScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Add New Addresses'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const AddNewAddressScreen(),
+        ),
       ),
       GoRoute(
-        path: '/cancel-order',
-        name: cancleOrderScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Cancel Order'),
+        path: '/orders/:id/cancel',
+        name: cancelOrderScreenRoute,
+        pageBuilder: (context, state) {
+          final orderId = state.pathParameters['id'] ?? '';
+          return _buildSlidePage(
+            state: state,
+            child: CancelOrderScreen(orderId: orderId),
+          );
+        },
       ),
       GoRoute(
         path: '/delivered-orders',
         name: deliveredOrdersScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Delivered Orders'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const OrdersListScreen(initialFilter: 'Delivered'),
+        ),
       ),
       GoRoute(
         path: '/canceled-orders',
-        name: cancledOrdersScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Canceled Orders'),
+        name: canceledOrdersScreenRoute,
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const OrdersListScreen(initialFilter: 'Cancelled'),
+        ),
       ),
       GoRoute(
         path: '/empty-payment',
         name: emptyPaymentScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Empty Payment'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const EmptyPaymentScreen(),
+        ),
       ),
       GoRoute(
         path: '/payment-method',
         name: paymentMethodScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Payment Method'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const PaymentMethodScreen(),
+        ),
       ),
       GoRoute(
         path: '/add-new-card',
         name: addNewCardScreenRoute,
-        pageBuilder: (context, state) =>
-            _placeholderPage(state, 'Add New Card'),
+        pageBuilder: (context, state) => _buildSlidePage(
+          state: state,
+          child: const AddNewCardScreen(),
+        ),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(
@@ -660,24 +822,6 @@ CustomTransitionPage<void> _buildFadePage({
   );
 }
 
-CustomTransitionPage<void> _placeholderPage(GoRouterState state, String title) {
-  return _buildSlidePage(state: state, child: _PlaceholderScreen(title: title));
-}
-
-class _PlaceholderScreen extends StatelessWidget {
-  const _PlaceholderScreen({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(child: Text('$title (placeholder)')),
-    );
-  }
-}
-
 class _SplashScreen extends StatefulWidget {
   const _SplashScreen();
 
@@ -685,23 +829,49 @@ class _SplashScreen extends StatefulWidget {
   State<_SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<_SplashScreen> {
+class _SplashScreenState extends State<_SplashScreen>
+    with SingleTickerProviderStateMixin {
   Timer? _navigationTimer;
+  late AnimationController _animationController;
+  late Animation<double> _logoScale;
+  late Animation<double> _textOpacity;
 
   @override
   void initState() {
     super.initState();
+    _setupAnimations();
     _navigateNext();
+  }
+
+  void _setupAnimations() {
+    _animationController = AnimationController(
+      duration: const Duration(milliseconds: 1500),
+      vsync: this,
+    );
+
+    _logoScale = Tween<double>(begin: 0.5, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeOutBack),
+    );
+
+    _textOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _animationController,
+        curve: const Interval(0.2, 0.8, curve: Curves.easeIn),
+      ),
+    );
+
+    _animationController.forward();
   }
 
   @override
   void dispose() {
     _navigationTimer?.cancel();
+    _animationController.dispose();
     super.dispose();
   }
 
   Future<void> _navigateNext() async {
-    _navigationTimer = Timer(const Duration(milliseconds: 1200), () {
+    _navigationTimer = Timer(const Duration(milliseconds: 2200), () {
       if (!mounted) return;
 
       final settings = context.read<SettingsProvider>();
@@ -716,32 +886,164 @@ class _SplashScreenState extends State<_SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? [
+                    const Color(0xFF1F1F27),
+                    const Color(0xFF2C2C34),
+                  ]
+                : [
+                    const Color(0xFFC8442A),
+                    const Color(0xFF8B2F1F),
+                  ],
+          ),
+        ),
+        child: Stack(
           children: [
-            SvgPicture.asset(
-              'assets/logo/Shoplon.svg',
-              width: 130,
-              colorFilter: ColorFilter.mode(
-                Theme.of(context).colorScheme.onSurface,
-                BlendMode.srcIn,
+            Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ScaleTransition(
+                    scale: _logoScale,
+                    child: Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: 0.1),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.2),
+                          width: 2,
+                        ),
+                      ),
+                      child: Image.asset(
+                        'assets/logo.png',
+                        width: 100,
+                        height: 100,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  FadeTransition(
+                    opacity: _textOpacity,
+                    child: Column(
+                      children: [
+                        Text(
+                          'Afri Commerce',
+                          style: Theme.of(context)
+                              .textTheme
+                              .displaySmall
+                              ?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.5,
+                              ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Shop smarter across Africa',
+                          style:
+                              Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.8),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            Text(
-              'Afri Commerce',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Shop smarter across Africa',
-              style: Theme.of(context).textTheme.bodyMedium,
+            Positioned(
+              bottom: 60,
+              left: 0,
+              right: 0,
+              child: FadeTransition(
+                opacity: _textOpacity,
+                child: Center(
+                  child: _LoadingIndicator(isDark: isDark),
+                ),
+              ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LoadingIndicator extends StatefulWidget {
+  final bool isDark;
+
+  const _LoadingIndicator({required this.isDark});
+
+  @override
+  State<_LoadingIndicator> createState() => _LoadingIndicatorState();
+}
+
+class _LoadingIndicatorState extends State<_LoadingIndicator>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      duration: const Duration(seconds: 2),
+      vsync: this,
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 40,
+          height: 40,
+          child: RotationTransition(
+            turns: _controller,
+            child: Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.3),
+                  width: 3,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Loading...',
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.7),
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0.5,
+          ),
+        ),
+      ],
     );
   }
 }

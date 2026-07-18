@@ -47,53 +47,73 @@ class _SearchScreenState extends State<SearchScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        focusNode: _searchFocusNode,
-                        onChanged: (value) {
-                          productProvider.search(value);
-                        },
-                        decoration: InputDecoration(
-                          hintText: "Search products...",
-                          prefixIcon: const Icon(Icons.search),
-                          suffixIcon: _searchController.text.isNotEmpty
-                              ? IconButton(
-                                  icon: const Icon(Icons.clear),
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    productProvider.search('');
-                                  },
-                                )
-                              : null,
-                          border: OutlineInputBorder(
-                            borderRadius:
-                                BorderRadius.circular(defaultBorderRadious),
+                      child: Semantics(
+                        label: 'Search products',
+                        textField: true,
+                        enabled: true,
+                        child: TextField(
+                          controller: _searchController,
+                          focusNode: _searchFocusNode,
+                          onChanged: (value) {
+                            productProvider.search(value);
+                          },
+                          decoration: InputDecoration(
+                            hintText: "Search products...",
+                            prefixIcon: const Icon(Icons.search),
+                            suffixIcon: _searchController.text.isNotEmpty
+                                ? Semantics(
+                                    button: true,
+                                    label: 'Clear search',
+                                    onTap: () {
+                                      _searchController.clear();
+                                      productProvider.search('');
+                                    },
+                                    child: IconButton(
+                                      icon: const Icon(Icons.clear),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        productProvider.search('');
+                                      },
+                                    ),
+                                  )
+                                : null,
+                            border: OutlineInputBorder(
+                              borderRadius:
+                                  BorderRadius.circular(defaultBorderRadious),
+                            ),
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(width: defaultPadding / 2),
-                    GestureDetector(
+                    Semantics(
+                      button: true,
+                      label: 'Open search filters',
                       onTap: () {
                         _showFilterSheet(context);
                       },
-                      child: Container(
-                        padding: const EdgeInsets.all(defaultPadding / 2),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: Theme.of(context)
-                                    .inputDecorationTheme
-                                    .enabledBorder
-                                    ?.borderSide
-                                    .color ??
-                                Theme.of(context).colorScheme.outline,
+                      child: GestureDetector(
+                        onTap: () {
+                          _showFilterSheet(context);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(defaultPadding / 2),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: Theme.of(context)
+                                      .inputDecorationTheme
+                                      .enabledBorder
+                                      ?.borderSide
+                                      .color ??
+                                  Theme.of(context).colorScheme.outline,
+                            ),
+                            borderRadius:
+                                BorderRadius.circular(defaultBorderRadious),
                           ),
-                          borderRadius:
-                              BorderRadius.circular(defaultBorderRadious),
-                        ),
-                        child: Icon(
-                          Icons.tune,
-                          color: Theme.of(context).iconTheme.color,
+                          child: Icon(
+                            Icons.tune,
+                            color: Theme.of(context).iconTheme.color,
+                          ),
                         ),
                       ),
                     ),
@@ -130,16 +150,24 @@ class _SearchScreenState extends State<SearchScreen> {
               runSpacing: defaultPadding / 2,
               children: [
                 for (final search in productProvider.recentSearches)
-                  GestureDetector(
+                  Semantics(
+                    button: true,
+                    label: 'Search for $search',
                     onTap: () {
                       _searchController.text = search;
                       productProvider.search(search);
                     },
-                    child: Chip(
-                      label: Text(search),
-                      onDeleted: () {
-                        // Optionally, remove from recent searches
+                    child: GestureDetector(
+                      onTap: () {
+                        _searchController.text = search;
+                        productProvider.search(search);
                       },
+                      child: Chip(
+                        label: Text(search),
+                        onDeleted: () {
+                          // Optionally, remove from recent searches
+                        },
+                      ),
                     ),
                   ),
               ],

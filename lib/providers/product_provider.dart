@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:afri_commerce/models/product_model.dart';
+import 'package:afri_commerce/services/api_service.dart';
+import 'package:afri_commerce/database/database_service.dart';
 
 class ProductProvider extends ChangeNotifier {
   final List<String> _favorites = [];
@@ -14,6 +16,11 @@ class ProductProvider extends ChangeNotifier {
   final List<int> _selectedRatings = [];
   String _searchQuery = '';
 
+  // Database-backed products
+  List<ProductModel> _dbProducts = [];
+  bool _isLoading = false;
+  String? _error;
+
   List<String> get favorites => _favorites;
   List<String> get wishlisted => _wishlisted;
   List<String> get recentSearches => _recentSearches;
@@ -22,9 +29,72 @@ class ProductProvider extends ChangeNotifier {
   double get maxPrice => _maxPrice;
   List<String> get selectedCategories => _selectedCategories;
   List<int> get selectedRatings => _selectedRatings;
+  List<ProductModel> get dbProducts => _dbProducts;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
 
   bool isFavorite(String productId) => _favorites.contains(productId);
   bool isWishlisted(String productId) => _wishlisted.contains(productId);
+
+  ProductProvider() {
+    _loadFromDatabase();
+  }
+
+  void _loadFromDatabase() {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final dbMaps = DatabaseService.getAllProducts();
+      _dbProducts = dbMaps.map((m) => ProductModel.fromJson(m)).toList();
+    } catch (e) {
+      _dbProducts = [];
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  List<ProductModel> getProductsByCategory(String category) {
+    if (_dbProducts.isNotEmpty) {
+      return _dbProducts.where((p) => p.category == category).toList();
+    }
+    return demoPopularProducts;
+  }
+
+  List<ProductModel> getFlashSaleProducts() {
+    if (_dbProducts.isNotEmpty) {
+      return _dbProducts.where((p) => p.id.startsWith('flash_')).toList();
+    }
+    return demoFlashSaleProducts;
+  }
+
+  List<ProductModel> getPopularProducts() {
+    if (_dbProducts.isNotEmpty) {
+      return _dbProducts.where((p) => p.id.startsWith('prod_')).toList();
+    }
+    return demoPopularProducts;
+  }
+
+  List<ProductModel> getBestSellers() {
+    if (_dbProducts.isNotEmpty) {
+      return _dbProducts.where((p) => p.id.startsWith('best_')).toList();
+    }
+    return demoBestSellersProducts;
+  }
+
+  List<ProductModel> getKidsProducts() {
+    if (_dbProducts.isNotEmpty) {
+      return _dbProducts.where((p) => p.id.startsWith('kids_')).toList();
+    }
+    return kidsProducts;
+  }
+
+  Future<void> refreshFromDatabase() async {
+    _loadFromDatabase();
+  }
 
   void toggleFavorite(String productId) {
     if (_favorites.contains(productId)) {
@@ -195,15 +265,6 @@ class ProductProvider extends ChangeNotifier {
     return '${brandSeed}_${titleSeed}_${priceSeed}_$imageSeed';
   }
 
-  ProductModel? getProductById(String productId) {
-    for (final product in getAllProducts()) {
-      if (getProductId(product) == productId) {
-        return product;
-      }
-    }
-    return null;
-  }
-
   String _categoryForProduct(ProductModel product) {
     final title = product.title.toLowerCase();
     if (title.contains('kid') || title.contains('child')) return 'kids';
@@ -227,18 +288,25 @@ class ProductProvider extends ChangeNotifier {
   }
 
   List<ProductModel> _getProductsByQuery() {
-    if (_searchQuery.isEmpty) {
-      return demoPopularProducts;
-    }
+    final source = _dbProducts.isNotEmpty ? _dbProducts : demoPopularProducts;
+    if (_searchQuery.isEmpty) return source;
 
-    return demoPopularProducts.where((product) {
+    return source.where((product) {
       return product.title.toLowerCase().contains(_searchQuery) ||
           product.brandName.toLowerCase().contains(_searchQuery);
     }).toList();
   }
 
-  // Get all products
   List<ProductModel> getAllProducts() {
+    if (_dbProducts.isNotEmpty) {
+      final ids = <String>{};
+      final unique = <ProductModel>[];
+      for (final p in _dbProducts) {
+        if (ids.add(p.id)) unique.add(p);
+      }
+      return unique;
+    }
+
     final allProducts = [
       ...demoPopularProducts,
       ...demoFlashSaleProducts,
@@ -258,13 +326,63 @@ class ProductProvider extends ChangeNotifier {
     return uniqueProducts;
   }
 
-  // Get products by category (mock implementation)
-  List<ProductModel> getProductsByCategory(String category) {
-    return demoPopularProducts;
+  ProductModel? getProductById(String productId) {
+    // Try database first
+    if (_dbProducts.isNotEmpty) {
+      for (final product in _dbProducts) {
+        if (product.id == productId) return product;
+      }
+    }
+    // Fallback to demo lists
+    for (final product in getAllProducts()) {
+      if (getProductId(product) == productId) {
+        return product;
+      }
+    }
+    return null;
   }
 
-  // Get flash sale products
-  List<ProductModel> getFlashSaleProducts() {
-    return demoFlashSaleProducts;
+  // Fetch products from API
+  Future<void> fetchProductsFromAPI() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final response = await ApiService.get('/products');
+      if (response is List) {
+        final items = response as List<dynamic>;
+        final products = items.map((p) {
+          final pMap = p as Map<String, dynamic>;
+          return ProductModel(
+            id: pMap['id'] as String? ?? 'unknown',
+            title: pMap['title'] as String? ?? '',
+            price: ((pMap['price'] ?? 0) as num).toDouble(),
+            priceAfetDiscount: pMap['priceAfetDiscount'] != null
+                ? (pMap['priceAfetDiscount'] as num).toDouble()
+                : null,
+            dicountpercent: pMap['dicountpercent'] as int?,
+            brandName: pMap['brandName'] as String? ?? '',
+            image: pMap['image'] as String? ?? '',
+          );
+        }).toList();
+
+        // Save to database
+        await DatabaseService.saveProducts(
+          products.map((p) => p.toJson()).toList(),
+        );
+
+        _dbProducts = products;
+        _filteredProducts = products;
+      }
+    } catch (e) {
+      _error = e.toString();
+      if (_dbProducts.isEmpty) {
+        _filteredProducts = demoPopularProducts;
+      }
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 }

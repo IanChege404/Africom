@@ -38,7 +38,10 @@ class SecondaryProductCard extends StatelessWidget {
             aspectRatio: 1.15,
             child: Stack(
               children: [
-                NetworkImageWithLoader(image, radius: defaultBorderRadious),
+                ExcludeSemantics(
+                  child: NetworkImageWithLoader(image,
+                      radius: defaultBorderRadious),
+                ),
                 if (dicountpercent != null)
                   Positioned(
                     right: defaultPadding / 2,

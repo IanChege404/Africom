@@ -55,6 +55,7 @@ class CardInfo extends StatelessWidget {
                                 width: 32,
                                 colorFilter: const ColorFilter.mode(
                                     Colors.white, BlendMode.srcIn),
+                                excludeFromSemantics: true,
                               ),
                               if (isSelected)
                                 CircleAvatar(
@@ -67,6 +68,7 @@ class CardInfo extends StatelessWidget {
                                       "assets/icons/Singlecheck.svg",
                                       colorFilter: const ColorFilter.mode(
                                           primaryColor, BlendMode.srcIn),
+                                      semanticsLabel: 'Selected card',
                                     ),
                                   ),
                                 )
@@ -94,6 +96,7 @@ class CardInfo extends StatelessWidget {
                           "assets/icons/Card_Pattern.svg",
                           fit: BoxFit.cover,
                           width: double.infinity,
+                          excludeFromSemantics: true,
                         ),
                         Padding(
                           padding: const EdgeInsets.all(defaultPadding),
@@ -146,6 +149,7 @@ class CardInfo extends StatelessWidget {
                               .hintStyle!
                               .color!,
                           BlendMode.srcIn),
+                      excludeFromSemantics: true,
                     ),
                   ),
                 ),

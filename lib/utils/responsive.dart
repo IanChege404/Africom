@@ -54,7 +54,8 @@ class ResponsiveUtils {
   /// Check if screen is medium (480px - 600px)
   static bool isMediumScreen(BuildContext context) {
     final width = screenWidth(context);
-    return width >= ResponsiveBreakpoints.mobile && width < ResponsiveBreakpoints.tablet;
+    return width >= ResponsiveBreakpoints.mobile &&
+        width < ResponsiveBreakpoints.tablet;
   }
 
   /// Check if screen is large (>= 600px)

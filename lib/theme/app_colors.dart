@@ -6,6 +6,14 @@ class AppColors {
   static const Color primaryLight = Color(0xFFE8B5A9);
   static const Color primaryDark = Color(0xFF8B2F1F);
 
+  // Darkened terracotta used specifically wherever textOnPrimary (white)
+  // text sits directly on the primary color (e.g. ElevatedButton /
+  // FilledButton backgrounds). White-on-#C8442A measures ~4.87:1 which
+  // technically clears WCAG AA (4.5:1) but with little margin; this
+  // variant measures ~5.96:1 against pure white for a safer buffer.
+  // See app_theme.dart / app_dark_theme.dart button themes.
+  static const Color primaryButton = Color(0xFFB23A22);
+
   // Secondary Colors
   static const Color secondary = Color(0xFFF4A535); // Kente Gold
   static const Color secondaryLight = Color(0xFFFAD6A5);

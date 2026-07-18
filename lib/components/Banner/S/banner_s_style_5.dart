@@ -82,6 +82,7 @@ class BannerSStyle5 extends StatelessWidget {
                 height: 28,
                 colorFilter:
                     const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                excludeFromSemantics: true,
               ),
             ],
           ),

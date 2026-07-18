@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:afri_commerce/components/afri_empty_state.dart';
 import 'package:afri_commerce/constants.dart';
 import 'package:afri_commerce/providers/notifications_provider.dart';
 
@@ -59,29 +60,10 @@ class NotificationsListScreen extends StatelessWidget {
           final grouped = notificationProvider.getGroupedNotifications();
 
           if (notificationProvider.notifications.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.notifications_none,
-                    size: 64,
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
-                  const SizedBox(height: defaultPadding),
-                  Text(
-                    'No notifications',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'You\'re all caught up!',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.outline,
-                        ),
-                  ),
-                ],
-              ),
+            return AfriEmptyState(
+              icon: Icons.notifications_none,
+              title: 'No notifications',
+              subtitle: 'You\'re all caught up!',
             );
           }
 

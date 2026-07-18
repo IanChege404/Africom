@@ -74,7 +74,8 @@ class _BannerMWithCounterState extends State<BannerMWithCounter> {
                 Padding(
                   padding: const EdgeInsets.symmetric(
                       horizontal: defaultPadding / 4),
-                  child: SvgPicture.asset("assets/icons/dot.svg"),
+                  child: SvgPicture.asset("assets/icons/dot.svg",
+                      excludeFromSemantics: true),
                 ),
                 BlurContainer(
                   text: _duration.inMinutes
@@ -85,7 +86,8 @@ class _BannerMWithCounterState extends State<BannerMWithCounter> {
                 Padding(
                   padding: const EdgeInsets.symmetric(
                       horizontal: defaultPadding / 4),
-                  child: SvgPicture.asset("assets/icons/dot.svg"),
+                  child: SvgPicture.asset("assets/icons/dot.svg",
+                      excludeFromSemantics: true),
                 ),
                 BlurContainer(
                   text: _duration.inSeconds

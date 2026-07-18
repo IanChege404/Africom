@@ -49,6 +49,7 @@ class _AfriTextFieldState extends State<AfriTextField> {
         errorText: widget.errorText,
         suffixIcon: widget.obscureText
             ? IconButton(
+                tooltip: _obscure ? 'Show password' : 'Hide password',
                 onPressed: () => setState(() => _obscure = !_obscure),
                 icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
               )

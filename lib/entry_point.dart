@@ -2,7 +2,9 @@ import 'package:animations/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:provider/provider.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/providers/auth_provider.dart';
 import 'package:afri_commerce/route/screen_export.dart';
 
 class EntryPoint extends StatefulWidget {
@@ -14,7 +16,7 @@ class EntryPoint extends StatefulWidget {
 
 class _EntryPointState extends State<EntryPoint> {
   final List _pages = const [
-    HomeScreen(),
+    FeedScreen(),
     DiscoverScreen(),
     BookmarkScreen(),
     // EmptyCartScreen(), // if Cart is empty
@@ -48,11 +50,9 @@ class _EntryPointState extends State<EntryPoint> {
         leading: const SizedBox(),
         leadingWidth: 0,
         centerTitle: false,
-        title: SvgPicture.asset(
-          "assets/logo/Shoplon.svg",
-          colorFilter: ColorFilter.mode(
-              Theme.of(context).iconTheme.color!, BlendMode.srcIn),
-          height: 20,
+        title: Image.asset(
+          "assets/logo.png",
+          height: 28,
           width: 100,
         ),
         actions: [
@@ -100,6 +100,16 @@ class _EntryPointState extends State<EntryPoint> {
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (index) {
+            // Check if user needs login for protected tabs
+            final authProvider = context.read<AuthProvider>();
+            final protectedTabs = [3, 4]; // Cart (3) and Profile (4)
+
+            if (protectedTabs.contains(index) &&
+                !authProvider.isAuthenticated) {
+              _showLoginRequiredDialog(context);
+              return;
+            }
+
             if (index != _currentIndex) {
               setState(() {
                 _currentIndex = index;
@@ -143,6 +153,31 @@ class _EntryPointState extends State<EntryPoint> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showLoginRequiredDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Login Required'),
+        content: const Text(
+          'Please sign in to access this feature.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              context.push('/login');
+            },
+            child: const Text('Sign In'),
+          ),
+        ],
       ),
     );
   }

@@ -41,7 +41,9 @@ class ExpansionCategory extends StatelessWidget {
           children: [
             ListTile(
               onTap: () {
-                context.push('/on-sale');
+                context.push(
+                  '/sub-discover/${Uri.encodeComponent(subCategory[index].title)}',
+                );
               },
               title: Text(
                 subCategory[index].title,

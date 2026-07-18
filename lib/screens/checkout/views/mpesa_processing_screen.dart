@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:afri_commerce/components/error_state.dart';
 import 'package:afri_commerce/constants.dart';
 import 'dart:async';
 
@@ -317,72 +318,21 @@ class _MPesaProcessingScreenState extends State<MPesaProcessingScreen>
   }
 
   Widget _buildErrorState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(defaultPadding),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.error,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.close,
-                size: 60,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: defaultPadding * 2),
-            Text(
-              'Payment Failed',
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-            ),
-            const SizedBox(height: defaultPadding),
-            Text(
-              _errorMessage.isNotEmpty
-                  ? _errorMessage
-                  : 'Something went wrong. Please try again.',
-              style: Theme.of(context).textTheme.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: defaultPadding * 2),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () {
-                      Navigator.pop(context);
-                    },
-                    child: const Text('Go Back'),
-                  ),
-                ),
-                const SizedBox(width: defaultPadding / 2),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () {
-                      setState(() {
-                        _state = 'pending';
-                        _secondsRemaining = 120;
-                        _errorMessage = '';
-                      });
-                      _startCountdown();
-                      _simulatePaymentProcessing();
-                    },
-                    child: const Text('Retry'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+    return ErrorState(
+      icon: Icons.close,
+      title: 'Payment Failed',
+      message: _errorMessage.isNotEmpty
+          ? _errorMessage
+          : 'Something went wrong. Please try again.',
+      onRetry: () {
+        setState(() {
+          _state = 'pending';
+          _secondsRemaining = 120;
+          _errorMessage = '';
+        });
+        _startCountdown();
+        _simulatePaymentProcessing();
+      },
     );
   }
 

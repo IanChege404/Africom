@@ -74,8 +74,10 @@ class ReviewCard extends StatelessWidget {
                   allowHalfRating: true,
                   ignoreGestures: true,
                   onRatingUpdate: (value) {},
-                  itemBuilder: (context, index) =>
-                      SvgPicture.asset("assets/icons/Star_filled.svg"),
+                  itemBuilder: (context, index) => SvgPicture.asset(
+                    "assets/icons/Star_filled.svg",
+                    excludeFromSemantics: true,
+                  ),
                 ),
               ],
             ),

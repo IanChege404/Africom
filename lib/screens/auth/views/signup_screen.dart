@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -21,6 +20,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   late TextEditingController _phoneController;
   late TextEditingController _passwordController;
   bool _agreeToTerms = false;
+  String _selectedCountryCode = '+255';
 
   @override
   void initState() {
@@ -52,6 +52,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   height: MediaQuery.of(context).size.height * 0.35,
                   width: double.infinity,
                   fit: BoxFit.cover,
+                  excludeFromSemantics: true,
                 ),
                 Padding(
                   padding: const EdgeInsets.all(defaultPadding),
@@ -72,6 +73,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         nameController: _nameController,
                         phoneController: _phoneController,
                         passwordController: _passwordController,
+                        selectedCountryCode: _selectedCountryCode,
+                        onCountryCodeChanged: (code) {
+                          setState(() {
+                            _selectedCountryCode = code;
+                          });
+                        },
                       ),
                       const SizedBox(height: defaultPadding),
                       Row(
@@ -85,26 +92,50 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             value: _agreeToTerms,
                           ),
                           Expanded(
-                            child: Text.rich(
-                              TextSpan(
-                                text: "I agree with the",
-                                children: [
-                                  TextSpan(
-                                    recognizer: TapGestureRecognizer()
-                                      ..onTap = () {
-                                        context.push('/terms-of-service');
-                                      },
-                                    text: " Terms of service ",
-                                    style: const TextStyle(
-                                      color: primaryColor,
-                                      fontWeight: FontWeight.w500,
+                            child: Wrap(
+                              children: [
+                                Text("I agree with the "),
+                                Semantics(
+                                  link: true,
+                                  label: 'Terms of service',
+                                  onTap: () {
+                                    context.push('/terms-of-service');
+                                  },
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      context.push('/terms-of-service');
+                                    },
+                                    child: Text(
+                                      "Terms of service",
+                                      style: const TextStyle(
+                                        color: primaryColor,
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
                                   ),
-                                  const TextSpan(
-                                    text: "& privacy policy.",
+                                ),
+                                Text(" & "),
+                                Semantics(
+                                  link: true,
+                                  label: 'Privacy policy',
+                                  onTap: () {
+                                    context.push('/privacy-policy');
+                                  },
+                                  child: GestureDetector(
+                                    onTap: () {
+                                      context.push('/privacy-policy');
+                                    },
+                                    child: Text(
+                                      "privacy policy",
+                                      style: const TextStyle(
+                                        color: primaryColor,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
                                   ),
-                                ],
-                              ),
+                                ),
+                                const Text("."),
+                              ],
                             ),
                           )
                         ],
@@ -115,20 +146,22 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         child: ElevatedButton(
                           onPressed: !_agreeToTerms || authProvider.isLoading
                               ? null
-                              : () {
+                              : () async {
                                   if (_formKey.currentState!.validate()) {
                                     final name = _nameController.text;
                                     final phone = _phoneController.text;
                                     final password = _passwordController.text;
 
-                                    context.push(
-                                      '/profile-setup',
-                                      extra: {
-                                        'name': name,
-                                        'phone': phone,
-                                        'password': password,
-                                      },
-                                    );
+                                    authProvider
+                                        .setCountryCode(_selectedCountryCode);
+                                    final nav = GoRouter.of(context);
+                                    await authProvider.signup(
+                                        name, phone, password);
+
+                                    if (!mounted) return;
+                                    if (authProvider.error == null) {
+                                      nav.push('/otp');
+                                    }
                                   }
                                 },
                           child: authProvider.isLoading

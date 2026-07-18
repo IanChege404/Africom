@@ -17,6 +17,9 @@ class ShoppingBag extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       onPressed: () {},
+      tooltip: numOfItem == null
+          ? 'Shopping cart'
+          : 'Shopping cart, $numOfItem items',
       icon: Stack(
         alignment: Alignment.center,
         clipBehavior: Clip.none,
@@ -29,6 +32,7 @@ class ShoppingBag extends StatelessWidget {
             width: 24,
             colorFilter: ColorFilter.mode(
                 color ?? Theme.of(context).iconTheme.color!, BlendMode.srcIn),
+            excludeFromSemantics: true,
           ),
           if (numOfItem != null)
             Padding(

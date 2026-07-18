@@ -4,22 +4,32 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ThemeProvider extends ChangeNotifier {
   static const String _themeModeKey = 'theme_mode';
   ThemeMode _themeMode = ThemeMode.system;
+  bool _isLoading = false;
+  String? _error;
 
   bool get isDarkMode => _themeMode == ThemeMode.dark;
   ThemeMode get themeMode => _themeMode;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
 
   ThemeProvider() {
     _loadTheme();
   }
 
   Future<void> _loadTheme() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
     try {
       final prefs = await SharedPreferences.getInstance();
       final storedMode = prefs.getString(_themeModeKey) ?? 'system';
       _themeMode = _fromStorageValue(storedMode);
-      notifyListeners();
-    } catch (_) {
+    } catch (e) {
       _themeMode = ThemeMode.system;
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
       notifyListeners();
     }
   }
@@ -39,11 +49,18 @@ class ThemeProvider extends ChangeNotifier {
   Future<void> setThemeMode(ThemeMode mode) async {
     if (_themeMode == mode) return;
     _themeMode = mode;
+    _isLoading = true;
+    _error = null;
     notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_themeModeKey, _toStorageValue(mode));
-    } catch (_) {}
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   ThemeMode _fromStorageValue(String value) {

@@ -1,11 +1,14 @@
+// Never persist a full PAN or CVV — see PaymentProvider.addPaymentMethod().
+// Only the last 4 digits are kept locally for display; a real integration
+// must tokenize the card via a PCI-compliant provider (Stripe, M-Pesa) and
+// store only the resulting token here.
 class PaymentMethodModel {
   final String id;
   final String type; // mpesa, airtel, card, wallet, cod
   final String? phone; // For M-Pesa, Airtel
-  final String? cardNumber;
+  final String? cardLast4;
   final String? cardholderName;
   final String? expiryDate; // MM/YY format
-  final String? cvv;
   final bool isDefault;
   final DateTime createdAt;
 
@@ -13,10 +16,9 @@ class PaymentMethodModel {
     required this.id,
     required this.type,
     this.phone,
-    this.cardNumber,
+    this.cardLast4,
     this.cardholderName,
     this.expiryDate,
-    this.cvv,
     this.isDefault = false,
     required this.createdAt,
   });
@@ -28,8 +30,8 @@ class PaymentMethodModel {
       case 'airtel':
         return phone ?? 'Unknown';
       case 'card':
-        if (cardNumber != null && cardNumber!.length >= 4) {
-          return '**** **** **** ${cardNumber!.substring(cardNumber!.length - 4)}';
+        if (cardLast4 != null && cardLast4!.isNotEmpty) {
+          return '**** **** **** $cardLast4';
         }
         return 'Card';
       case 'wallet':
@@ -45,10 +47,9 @@ class PaymentMethodModel {
     String? id,
     String? type,
     String? phone,
-    String? cardNumber,
+    String? cardLast4,
     String? cardholderName,
     String? expiryDate,
-    String? cvv,
     bool? isDefault,
     DateTime? createdAt,
   }) {
@@ -56,10 +57,9 @@ class PaymentMethodModel {
       id: id ?? this.id,
       type: type ?? this.type,
       phone: phone ?? this.phone,
-      cardNumber: cardNumber ?? this.cardNumber,
+      cardLast4: cardLast4 ?? this.cardLast4,
       cardholderName: cardholderName ?? this.cardholderName,
       expiryDate: expiryDate ?? this.expiryDate,
-      cvv: cvv ?? this.cvv,
       isDefault: isDefault ?? this.isDefault,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -69,10 +69,9 @@ class PaymentMethodModel {
         'id': id,
         'type': type,
         'phone': phone,
-        'cardNumber': cardNumber,
+        'cardLast4': cardLast4,
         'cardholderName': cardholderName,
         'expiryDate': expiryDate,
-        'cvv': cvv,
         'isDefault': isDefault,
         'createdAt': createdAt.toIso8601String(),
       };
@@ -82,10 +81,9 @@ class PaymentMethodModel {
       id: json['id'] as String,
       type: json['type'] as String,
       phone: json['phone'] as String?,
-      cardNumber: json['cardNumber'] as String?,
+      cardLast4: json['cardLast4'] as String?,
       cardholderName: json['cardholderName'] as String?,
       expiryDate: json['expiryDate'] as String?,
-      cvv: json['cvv'] as String?,
       isDefault: json['isDefault'] as bool? ?? false,
       createdAt: DateTime.parse(json['createdAt'] as String),
     );

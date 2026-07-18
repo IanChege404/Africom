@@ -22,8 +22,16 @@ if (flutterVersionName == null) {
     flutterVersionName = '1.0'
 }
 
+def keystorePropertiesFile = rootProject.file('key.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withReader('UTF-8') { reader ->
+        keystoreProperties.load(reader)
+    }
+}
+
 android {
-    namespace "com.example.shop"
+    namespace "com.africommerce.app"
     compileSdk flutter.compileSdkVersion
     ndkVersion flutter.ndkVersion
 
@@ -41,21 +49,44 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId "com.example.shop"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://docs.flutter.dev/deployment/android#reviewing-the-gradle-build-configuration.
+        applicationId "com.africommerce.app"
         minSdkVersion flutter.minSdkVersion
         targetSdkVersion flutter.targetSdkVersion
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
     }
 
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+                storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null
+                storePassword keystoreProperties['storePassword']
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig signingConfigs.debug
+            // Uses android/key.properties (gitignored) when present, pointing at a
+            // real upload keystore you generate and keep outside version control:
+            //   keytool -genkey -v -keystore upload-keystore.jks -keyalg RSA \
+            //     -keysize 2048 -validity 10000 -alias upload
+            // key.properties:
+            //   storePassword=...
+            //   keyPassword=...
+            //   keyAlias=upload
+            //   storeFile=/absolute/or/relative/path/to/upload-keystore.jks
+            // Falls back to the debug key (with a build-time warning) if the
+            // file is missing, so `flutter run --release` still works locally —
+            // but this must NOT be used to sign a real release build.
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            } else {
+                logger.warn('WARNING: android/key.properties not found — release build is signed with the DEBUG key. Do not ship this build.')
+                signingConfig signingConfigs.debug
+            }
         }
     }
 }

@@ -22,7 +22,10 @@ class SettingsProvider extends ChangeNotifier {
 
   bool _onboardingCompleted = false;
   bool _biometricEnabled = false;
+  bool _termsAccepted = false;
   String _currencyCode = 'KES';
+  bool _isLoading = false;
+  String? _error;
 
   bool get orderUpdatesEnabled => _orderUpdatesEnabled;
   bool get promotionsEnabled => _promotionsEnabled;
@@ -42,13 +45,20 @@ class SettingsProvider extends ChangeNotifier {
   bool get systemEmail => _systemEmail;
   bool get onboardingCompleted => _onboardingCompleted;
   bool get biometricEnabled => _biometricEnabled;
+  bool get termsAccepted => _termsAccepted;
   String get currencyCode => _currencyCode;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
 
   SettingsProvider() {
     _loadSettings();
   }
 
   Future<void> _loadSettings() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
     try {
       final prefs = await SharedPreferences.getInstance();
       _orderUpdatesEnabled = prefs.getBool('order_updates_enabled') ?? true;
@@ -76,10 +86,14 @@ class SettingsProvider extends ChangeNotifier {
 
       _onboardingCompleted = prefs.getBool('onboarding_completed') ?? false;
       _biometricEnabled = prefs.getBool('biometric_enabled') ?? false;
+      _termsAccepted = prefs.getBool('terms_accepted') ?? false;
       _currencyCode = prefs.getString('currency_code') ?? 'KES';
-      notifyListeners();
     } catch (e) {
       debugPrint('Error loading settings: $e');
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
@@ -106,9 +120,11 @@ class SettingsProvider extends ChangeNotifier {
 
       await prefs.setBool('onboarding_completed', _onboardingCompleted);
       await prefs.setBool('biometric_enabled', _biometricEnabled);
+      await prefs.setBool('terms_accepted', _termsAccepted);
       await prefs.setString('currency_code', _currencyCode);
     } catch (e) {
       debugPrint('Error saving settings: $e');
+      _error = e.toString();
     }
   }
 
@@ -204,6 +220,12 @@ class SettingsProvider extends ChangeNotifier {
 
   Future<void> setBiometricEnabled(bool value) async {
     _biometricEnabled = value;
+    await _saveSettings();
+    notifyListeners();
+  }
+
+  Future<void> setTermsAccepted(bool value) async {
+    _termsAccepted = value;
     await _saveSettings();
     notifyListeners();
   }

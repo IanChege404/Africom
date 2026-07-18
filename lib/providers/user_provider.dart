@@ -1,14 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:hive/hive.dart';
+import 'package:afri_commerce/database/hive_encryption.dart';
 
+@HiveType(typeId: 0)
 class UserProfile {
+  @HiveField(0)
   final String id;
+  @HiveField(1)
   final String name;
+  @HiveField(2)
   final String email;
+  @HiveField(3)
   final String? phone;
+  @HiveField(4)
   final String? profileImage;
+  @HiveField(5)
   final String? dateOfBirth;
+  @HiveField(6)
   final String? gender;
+  @HiveField(7)
   bool isPhoneVerified;
+  @HiveField(8)
   bool isEmailVerified;
 
   UserProfile({
@@ -53,6 +65,7 @@ class UserProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
   String? _successMessage;
+  late Box<UserProfile> _userBox;
 
   UserProfile? get userProfile => _userProfile;
   bool get isLoading => _isLoading;
@@ -61,9 +74,49 @@ class UserProvider extends ChangeNotifier {
 
   UserProvider();
 
+  Future<void> initialize() async {
+    try {
+      if (!Hive.isBoxOpen('user_profile')) {
+        final cipher = await HiveEncryption.getCipher();
+        _userBox = await Hive.openBox<UserProfile>(
+          'user_profile',
+          encryptionCipher: cipher,
+        );
+      } else {
+        _userBox = Hive.box<UserProfile>('user_profile');
+      }
+      _loadUserProfile();
+    } catch (e) {
+      _error = 'Failed to initialize UserProvider: $e';
+      notifyListeners();
+    }
+  }
+
+  void _loadUserProfile() {
+    try {
+      if (_userBox.isNotEmpty) {
+        _userProfile = _userBox.get('profile');
+      }
+    } catch (e) {
+      _error = 'Failed to load profile: $e';
+    }
+    notifyListeners();
+  }
+
   Future<void> initializeUser(UserProfile profile) async {
     _userProfile = profile;
+    await _userBox.put('profile', profile);
     notifyListeners();
+  }
+
+  Future<void> _saveProfile() async {
+    if (_userProfile != null && _userBox.isOpen) {
+      try {
+        await _userBox.put('profile', _userProfile!);
+      } catch (e) {
+        _error = 'Failed to save profile: $e';
+      }
+    }
   }
 
   Future<void> updateProfile({
@@ -92,6 +145,7 @@ class UserProvider extends ChangeNotifier {
         gender: gender,
       );
 
+      await _saveProfile();
       _successMessage = 'Profile updated successfully';
       notifyListeners();
     } catch (e) {
@@ -114,6 +168,7 @@ class UserProvider extends ChangeNotifier {
       await Future.delayed(const Duration(milliseconds: 300));
 
       _userProfile = _userProfile!.copyWith(profileImage: imagePath);
+      await _saveProfile();
       _successMessage = 'Profile picture updated';
       notifyListeners();
     } catch (e) {
@@ -140,6 +195,7 @@ class UserProvider extends ChangeNotifier {
         isPhoneVerified: true,
       );
 
+      await _saveProfile();
       _successMessage = 'Phone verified successfully';
       notifyListeners();
     } catch (e) {
@@ -162,6 +218,7 @@ class UserProvider extends ChangeNotifier {
       await Future.delayed(const Duration(milliseconds: 500));
 
       _userProfile = _userProfile!.copyWith(isEmailVerified: true);
+      await _saveProfile();
       _successMessage = 'Email verified successfully';
       notifyListeners();
     } catch (e) {
@@ -182,5 +239,24 @@ class UserProvider extends ChangeNotifier {
   void clearError() {
     _error = null;
     notifyListeners();
+  }
+
+  Future<void> createDefaultProfile(
+      String userId, String email, String phone) async {
+    if (_userProfile != null) return;
+
+    try {
+      _userProfile = UserProfile(
+        id: userId,
+        name: 'User',
+        email: email,
+        phone: phone,
+      );
+      await _saveProfile();
+      notifyListeners();
+    } catch (e) {
+      _error = 'Failed to create profile: $e';
+      notifyListeners();
+    }
   }
 }

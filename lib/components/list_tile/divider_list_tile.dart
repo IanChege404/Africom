@@ -32,6 +32,7 @@ class DividerListTile extends StatelessWidget {
                   colorFilter: ColorFilter.mode(
                       Theme.of(context).iconTheme.color!.withValues(alpha: 0.4),
                       BlendMode.srcIn),
+                  excludeFromSemantics: true,
                 )
               : null,
         ),
@@ -68,6 +69,7 @@ class DividerListTileWithTrilingText extends StatelessWidget {
             width: 24,
             colorFilter: ColorFilter.mode(
                 Theme.of(context).iconTheme.color!, BlendMode.srcIn),
+            excludeFromSemantics: true,
           ),
           title: Text(
             title,
@@ -84,6 +86,7 @@ class DividerListTileWithTrilingText extends StatelessWidget {
                   colorFilter: ColorFilter.mode(
                       Theme.of(context).iconTheme.color!.withValues(alpha: 0.4),
                       BlendMode.srcIn),
+                  excludeFromSemantics: true,
                 ),
               ],
             ),

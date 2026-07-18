@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:afri_commerce/components/afri_empty_state.dart';
 import 'package:afri_commerce/constants.dart';
 import 'package:afri_commerce/providers/wallet_provider.dart';
 
@@ -53,11 +54,18 @@ class _WalletScreenState extends State<WalletScreen> {
                 spacing: 8,
                 children: [500, 1000, 2000, 5000]
                     .map(
-                      (value) => ActionChip(
-                        label: Text('KES $value'),
-                        onPressed: () {
+                      (value) => Semantics(
+                        button: true,
+                        label: 'Enter KES $value',
+                        onTap: () {
                           controller.text = value.toString();
                         },
+                        child: ActionChip(
+                          label: Text('KES $value'),
+                          onPressed: () {
+                            controller.text = value.toString();
+                          },
+                        ),
                       ),
                     )
                     .toList(),
@@ -71,6 +79,7 @@ class _WalletScreenState extends State<WalletScreen> {
                     Navigator.pop(sheetContext, parsed);
                   },
                   child: const Text('Confirm Top Up'),
+                  // Tooltip handled by screen reader via Semantics in button
                 ),
               ),
             ],
@@ -83,14 +92,18 @@ class _WalletScreenState extends State<WalletScreen> {
       return;
     }
 
-    await context.read<WalletProvider>().addCredit(
+    if (!mounted) return;
+    final scaffold = ScaffoldMessenger.of(context);
+    final walletProvider = context.read<WalletProvider>();
+
+    await walletProvider.addCredit(
           amount,
           'Top-up via $methodName',
           methodId,
         );
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    scaffold.showSnackBar(
       SnackBar(
         content: Text('Wallet credited with KES ${amount.toStringAsFixed(0)}'),
       ),
@@ -355,31 +368,10 @@ class _WalletScreenState extends State<WalletScreen> {
     final grouped = walletProvider.getGroupedTransactions();
 
     if (walletProvider.transactions.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(defaultPadding),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.receipt_long,
-              size: 64,
-              color: Theme.of(context).colorScheme.outline,
-            ),
-            const SizedBox(height: defaultPadding),
-            Text(
-              'No transactions yet',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Your transactions will appear here',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
-            ),
-            const SizedBox(height: defaultPadding * 2),
-          ],
-        ),
+      return AfriEmptyState(
+        icon: Icons.receipt_long,
+        title: 'No transactions yet',
+        subtitle: 'Your transactions will appear here',
       );
     }
 

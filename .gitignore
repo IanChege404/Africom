@@ -47,3 +47,35 @@ app.*.map.json
 ref/
 .github/UI-UX_SKILL.md
 
+# Test Credentials & Sensitive Files
+TEST_CREDENTIALS.md
+.env
+.env.local
+
+# Signing & backend credentials — never commit these
+android/key.properties
+*.keystore
+*.jks
+key.properties
+google-services.json
+GoogleService-Info.plist
+
+# Backend
+backend/node_modules/
+backend/dist/
+backend/.env
+backend/prisma/dev.db*
+backend/build/
+
+# Docker
+docker-compose.override.yml
+localstack_data/
+postgres_data/
+redis_data/
+
+# API server
+backend/.vscode/
+backend/.idea/
+backend/coverage/
+backend/npm-debug.log*
+

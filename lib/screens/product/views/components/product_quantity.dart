@@ -36,6 +36,7 @@ class ProductQuantity extends StatelessWidget {
                 child: SvgPicture.asset(
                   "assets/icons/Minus.svg",
                   color: Theme.of(context).iconTheme.color,
+                  semanticsLabel: 'Decrease quantity',
                 ),
               ),
             ),
@@ -61,6 +62,7 @@ class ProductQuantity extends StatelessWidget {
                 child: SvgPicture.asset(
                   "assets/icons/Plus1.svg",
                   color: Theme.of(context).iconTheme.color,
+                  semanticsLabel: 'Increase quantity',
                 ),
               ),
             ),

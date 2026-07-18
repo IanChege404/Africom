@@ -7,6 +7,8 @@ import 'package:uuid/uuid.dart';
 class PaymentProvider extends ChangeNotifier {
   final List<PaymentMethodModel> _paymentMethods = [];
   PaymentMethodModel? _selectedPaymentMethod;
+  bool _isLoading = false;
+  String? _error;
 
   static const String _storageKey = 'payment_methods';
   static const String _selectedPaymentKey = 'selected_payment_id';
@@ -14,6 +16,8 @@ class PaymentProvider extends ChangeNotifier {
   // Getters
   List<PaymentMethodModel> get paymentMethods => _paymentMethods;
   PaymentMethodModel? get selectedPaymentMethod => _selectedPaymentMethod;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
 
   PaymentProvider() {
     _loadPaymentMethods();
@@ -21,6 +25,10 @@ class PaymentProvider extends ChangeNotifier {
 
   // Load payment methods from SharedPreferences
   Future<void> _loadPaymentMethods() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
     try {
       final prefs = await SharedPreferences.getInstance();
       final methodsJson = prefs.getString(_storageKey);
@@ -45,9 +53,11 @@ class PaymentProvider extends ChangeNotifier {
           );
         }
       }
-      notifyListeners();
     } catch (e) {
-      // Error loading payment methods silently
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
@@ -60,7 +70,7 @@ class PaymentProvider extends ChangeNotifier {
       );
       await prefs.setString(_storageKey, methodsJson);
     } catch (e) {
-      // Error saving payment methods silently
+      _error = e.toString();
     }
   }
 
@@ -76,7 +86,11 @@ class PaymentProvider extends ChangeNotifier {
     }
   }
 
-  // Add new payment method
+  // Add new payment method.
+  // `cardNumber`/`cvv` are accepted only to validate the entry in-session —
+  // neither is ever stored; only the last 4 digits of the card are kept for
+  // display. A real integration must tokenize via a PCI-compliant provider
+  // (Stripe, M-Pesa) instead of handling raw PAN/CVV at all.
   Future<void> addPaymentMethod({
     required String type, // mpesa, airtel, card, wallet
     String? phone,
@@ -86,38 +100,48 @@ class PaymentProvider extends ChangeNotifier {
     String? cvv,
     bool isDefault = false,
   }) async {
-    // Remove default flag from other methods if new one is default
-    if (isDefault) {
-      for (var method in _paymentMethods) {
-        method = method.copyWith(isDefault: false);
-      }
-    }
-
-    final method = PaymentMethodModel(
-      id: const Uuid().v4(),
-      type: type,
-      phone: phone,
-      cardNumber: cardNumber,
-      cardholderName: cardholderName,
-      expiryDate: expiryDate,
-      cvv: cvv,
-      isDefault: isDefault || _paymentMethods.isEmpty,
-      createdAt: DateTime.now(),
-    );
-
-    _paymentMethods.add(method);
-
-    // If first method or marked as default, select it
-    if (_paymentMethods.length == 1 || isDefault) {
-      _selectedPaymentMethod = method;
-      await _saveSelectedPayment();
-    }
-
-    await _savePaymentMethods();
+    _isLoading = true;
+    _error = null;
     notifyListeners();
+
+    try {
+      // Remove default flag from other methods if new one is default
+      if (isDefault) {
+        for (var method in _paymentMethods) {
+          method = method.copyWith(isDefault: false);
+        }
+      }
+
+      final method = PaymentMethodModel(
+        id: const Uuid().v4(),
+        type: type,
+        phone: phone,
+        cardLast4: _last4(cardNumber),
+        cardholderName: cardholderName,
+        expiryDate: expiryDate,
+        isDefault: isDefault || _paymentMethods.isEmpty,
+        createdAt: DateTime.now(),
+      );
+
+      _paymentMethods.add(method);
+
+      // If first method or marked as default, select it
+      if (_paymentMethods.length == 1 || isDefault) {
+        _selectedPaymentMethod = method;
+        await _saveSelectedPayment();
+      }
+
+      await _savePaymentMethods();
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
-  // Update payment method
+  // Update payment method. See addPaymentMethod() for why cardNumber/cvv
+  // are accepted but never persisted.
   Future<void> updatePaymentMethod(
     String id, {
     String? type,
@@ -128,65 +152,96 @@ class PaymentProvider extends ChangeNotifier {
     String? cvv,
     bool? isDefault,
   }) async {
-    final index = _paymentMethods.indexWhere((method) => method.id == id);
-    if (index != -1) {
-      _paymentMethods[index] = _paymentMethods[index].copyWith(
-        type: type,
-        phone: phone,
-        cardNumber: cardNumber,
-        cardholderName: cardholderName,
-        expiryDate: expiryDate,
-        cvv: cvv,
-        isDefault: isDefault,
-      );
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
 
-      if (_selectedPaymentMethod?.id == id) {
-        _selectedPaymentMethod = _paymentMethods[index];
-        await _saveSelectedPayment();
+    try {
+      final index = _paymentMethods.indexWhere((method) => method.id == id);
+      if (index != -1) {
+        _paymentMethods[index] = _paymentMethods[index].copyWith(
+          type: type,
+          phone: phone,
+          cardLast4: _last4(cardNumber) ?? _paymentMethods[index].cardLast4,
+          cardholderName: cardholderName,
+          expiryDate: expiryDate,
+          isDefault: isDefault,
+        );
+
+        if (_selectedPaymentMethod?.id == id) {
+          _selectedPaymentMethod = _paymentMethods[index];
+          await _saveSelectedPayment();
+        }
+
+        await _savePaymentMethods();
       }
-
-      await _savePaymentMethods();
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
       notifyListeners();
     }
   }
 
   // Delete payment method
   Future<void> deletePaymentMethod(String id) async {
-    _paymentMethods.removeWhere((method) => method.id == id);
-
-    if (_selectedPaymentMethod?.id == id) {
-      if (_paymentMethods.isNotEmpty) {
-        _selectedPaymentMethod = _paymentMethods.first;
-        await _saveSelectedPayment();
-      } else {
-        _selectedPaymentMethod = null;
-      }
-    }
-
-    await _savePaymentMethods();
+    _isLoading = true;
+    _error = null;
     notifyListeners();
+
+    try {
+      _paymentMethods.removeWhere((method) => method.id == id);
+
+      if (_selectedPaymentMethod?.id == id) {
+        if (_paymentMethods.isNotEmpty) {
+          _selectedPaymentMethod = _paymentMethods.first;
+          await _saveSelectedPayment();
+        } else {
+          _selectedPaymentMethod = null;
+        }
+      }
+
+      await _savePaymentMethods();
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   // Select payment method
   Future<void> selectPaymentMethod(String id) async {
-    final method = _paymentMethods.firstWhere(
-      (m) => m.id == id,
-      orElse: () => _paymentMethods.first,
-    );
-    _selectedPaymentMethod = method;
-    await _saveSelectedPayment();
-    notifyListeners();
+    _error = null;
+    try {
+      final method = _paymentMethods.firstWhere(
+        (m) => m.id == id,
+        orElse: () => _paymentMethods.first,
+      );
+      _selectedPaymentMethod = method;
+      await _saveSelectedPayment();
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      notifyListeners();
+    }
   }
 
   // Quick select by type (useful for checkout)
   Future<void> selectPaymentByType(String type) async {
-    final method = _paymentMethods.firstWhere(
-      (m) => m.type == type,
-      orElse: () => _paymentMethods.first,
-    );
-    _selectedPaymentMethod = method;
-    await _saveSelectedPayment();
-    notifyListeners();
+    _error = null;
+    try {
+      final method = _paymentMethods.firstWhere(
+        (m) => m.type == type,
+        orElse: () => _paymentMethods.first,
+      );
+      _selectedPaymentMethod = method;
+      await _saveSelectedPayment();
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      notifyListeners();
+    }
   }
 
   // Get payment method by ID
@@ -205,12 +260,22 @@ class PaymentProvider extends ChangeNotifier {
 
   // Clear all payment methods
   Future<void> clearAll() async {
-    _paymentMethods.clear();
-    _selectedPaymentMethod = null;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_storageKey);
-    await prefs.remove(_selectedPaymentKey);
+    _isLoading = true;
+    _error = null;
     notifyListeners();
+
+    try {
+      _paymentMethods.clear();
+      _selectedPaymentMethod = null;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_storageKey);
+      await prefs.remove(_selectedPaymentKey);
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   // Validate card
@@ -219,6 +284,15 @@ class PaymentProvider extends ChangeNotifier {
     return cardNumber.replaceAll(' ', '').length == 16 &&
         expiryDate.contains('/') &&
         cvv.length >= 3;
+  }
+
+  // Never store more than the last 4 digits of a card number.
+  String? _last4(String? cardNumber) {
+    if (cardNumber == null) return null;
+    final digits = cardNumber.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return null;
+    return digits
+        .substring(digits.length - (digits.length < 4 ? digits.length : 4));
   }
 
   // Format card number

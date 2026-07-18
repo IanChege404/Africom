@@ -8,6 +8,7 @@ import 'package:afri_commerce/models/product_model.dart';
 
 // Product test data
 final testProduct = ProductModel(
+  id: 'test_product_1',
   image: 'assets/images/test_product.jpg',
   title: 'Test Product',
   brandName: 'Test Brand',
@@ -17,6 +18,7 @@ final testProduct = ProductModel(
 );
 
 final testProductWithoutDiscount = ProductModel(
+  id: 'test_product_2',
   image: 'assets/images/test_product2.jpg',
   title: 'Test Product 2',
   brandName: 'Test Brand 2',
@@ -27,6 +29,7 @@ final testProductList = [
   testProduct,
   testProductWithoutDiscount,
   ProductModel(
+    id: 'test_product_3',
     image: 'assets/images/test_product3.jpg',
     title: 'Test Product 3',
     brandName: 'Test Brand 3',

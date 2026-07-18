@@ -43,7 +43,10 @@ class ProductInfo extends StatelessWidget {
               children: [
                 ProductAvailabilityTag(isAvailable: isAvailable),
                 const Spacer(),
-                SvgPicture.asset("assets/icons/Star_filled.svg"),
+                SvgPicture.asset(
+                  "assets/icons/Star_filled.svg",
+                  excludeFromSemantics: true,
+                ),
                 const SizedBox(width: defaultPadding / 4),
                 Text(
                   "$rating ",

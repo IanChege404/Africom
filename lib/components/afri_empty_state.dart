@@ -6,6 +6,7 @@ class AfriEmptyState extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.illustrationAsset,
+    this.icon,
     this.ctaText,
     this.onCtaPressed,
   });
@@ -13,6 +14,7 @@ class AfriEmptyState extends StatelessWidget {
   final String title;
   final String subtitle;
   final String? illustrationAsset;
+  final IconData? icon;
   final String? ctaText;
   final VoidCallback? onCtaPressed;
 
@@ -25,8 +27,16 @@ class AfriEmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (illustrationAsset != null)
-              Image.asset(illustrationAsset!, height: 120, fit: BoxFit.contain),
-            if (illustrationAsset != null) const SizedBox(height: 16),
+              Image.asset(illustrationAsset!,
+                  height: 120, fit: BoxFit.contain, excludeFromSemantics: true)
+            else if (icon != null)
+              Icon(
+                icon,
+                size: 80,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            if (illustrationAsset != null || icon != null)
+              const SizedBox(height: 16),
             Text(title,
                 style: Theme.of(context).textTheme.titleLarge,
                 textAlign: TextAlign.center),

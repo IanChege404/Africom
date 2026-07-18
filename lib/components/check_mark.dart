@@ -25,6 +25,7 @@ class CheckMark extends StatelessWidget {
         child: SvgPicture.asset(
           "assets/icons/Singlecheck.svg",
           colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
+          excludeFromSemantics: true,
         ),
       ),
     );

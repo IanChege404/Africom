@@ -82,6 +82,7 @@ class OrderStatusCard extends StatelessWidget {
                         width: 24,
                         colorFilter: ColorFilter.mode(
                             Theme.of(context).dividerColor, BlendMode.srcIn),
+                        excludeFromSemantics: true,
                       )
                     ],
                   ),

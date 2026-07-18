@@ -48,13 +48,17 @@ class _ProductImagesState extends State<ProductImages> {
                 });
               },
               itemCount: widget.images.length,
-              itemBuilder: (context, index) => Padding(
-                padding: const EdgeInsets.only(right: defaultPadding),
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(defaultBorderRadious * 2),
+              itemBuilder: (context, index) => Semantics(
+                image: true,
+                label: 'Product photo ${index + 1} of ${widget.images.length}',
+                child: Padding(
+                  padding: const EdgeInsets.only(right: defaultPadding),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.all(
+                      Radius.circular(defaultBorderRadious * 2),
+                    ),
+                    child: NetworkImageWithLoader(widget.images[index]),
                   ),
-                  child: NetworkImageWithLoader(widget.images[index]),
                 ),
               ),
             ),

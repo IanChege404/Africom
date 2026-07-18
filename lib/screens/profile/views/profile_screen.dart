@@ -11,8 +11,30 @@ import 'package:afri_commerce/providers/wallet_provider.dart';
 import 'components/profile_card.dart';
 import 'components/profile_menu_item_list_tile.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final userProvider = context.read<UserProvider>();
+      final authProvider = context.read<AuthProvider>();
+
+      if (userProvider.userProfile == null && authProvider.user != null) {
+        userProvider.createDefaultProfile(
+          authProvider.user!.id,
+          authProvider.user!.email,
+          authProvider.user!.phone ?? '',
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,43 +58,50 @@ class ProfileScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(
                     horizontal: defaultPadding, vertical: defaultPadding * 1.5),
-                child: GestureDetector(
+                child: Semantics(
+                  button: true,
+                  label:
+                      'Afri Wallet, ${walletProvider.formatCurrency(walletProvider.balance)}',
                   onTap: () => context.push('/wallet'),
-                  child: Container(
-                    padding: const EdgeInsets.all(defaultPadding),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(defaultBorderRadious),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.account_balance_wallet_outlined,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        const SizedBox(width: defaultPadding / 2),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Afri Wallet',
-                                style: Theme.of(context).textTheme.titleSmall,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                walletProvider
-                                    .formatCurrency(walletProvider.balance),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.copyWith(fontWeight: FontWeight.w700),
-                              ),
-                            ],
+                  child: GestureDetector(
+                    onTap: () => context.push('/wallet'),
+                    child: Container(
+                      padding: const EdgeInsets.all(defaultPadding),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primaryContainer,
+                        borderRadius:
+                            BorderRadius.circular(defaultBorderRadious),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.account_balance_wallet_outlined,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
-                        ),
-                        const Icon(Icons.chevron_right),
-                      ],
+                          const SizedBox(width: defaultPadding / 2),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Afri Wallet',
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  walletProvider
+                                      .formatCurrency(walletProvider.balance),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -210,6 +239,13 @@ class ProfileScreen extends StatelessWidget {
               ),
               const SizedBox(height: defaultPadding / 2),
               ProfileMenuListTile(
+                text: "Support Chat",
+                svgSrc: "assets/icons/Chat.svg",
+                press: () {
+                  context.push('/support_chat');
+                },
+              ),
+              ProfileMenuListTile(
                 text: "Help Centre",
                 svgSrc: "assets/icons/Help.svg",
                 press: () {
@@ -251,6 +287,34 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ),
               ),
+
+              // Delete Account Button (Required by Apple & Google)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: defaultPadding),
+                child: ListTile(
+                  onTap: () => _showDeleteAccountDialog(context, authProvider),
+                  minLeadingWidth: 24,
+                  leading: const Icon(
+                    Icons.delete_forever,
+                    color: Colors.red,
+                    size: 24,
+                  ),
+                  title: const Text(
+                    "Delete Account",
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontSize: 14,
+                      height: 1,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Permanently delete your account and all data',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
+                  ),
+                ),
+              ),
               const SizedBox(height: defaultPadding * 2),
             ],
           );
@@ -278,6 +342,94 @@ class ProfileScreen extends StatelessWidget {
             },
             child: const Text(
               'Sign Out',
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showDeleteAccountDialog(
+      BuildContext context, AuthProvider authProvider) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Account'),
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'This action is permanent and cannot be undone.',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 12),
+            Text('Deleting your account will:'),
+            SizedBox(height: 8),
+            Text('• Remove all your personal data'),
+            Text('• Delete your order history'),
+            Text('• Remove saved addresses and payment methods'),
+            Text('• Clear your wallet balance'),
+            Text('• Sign you out immediately'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              final confirmed = await showDialog<bool>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('Confirm Deletion'),
+                  content: const Text(
+                    'Type "DELETE" to confirm permanent account deletion.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Cancel'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text(
+                        'Delete',
+                        style: TextStyle(color: Colors.red),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+
+              if (confirmed == true && context.mounted) {
+                final success = await authProvider.deleteAccount();
+                if (context.mounted) {
+                  if (success) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Account deleted successfully'),
+                      ),
+                    );
+                    context.go('/login');
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          authProvider.error ?? 'Failed to delete account',
+                        ),
+                        backgroundColor: Theme.of(context).colorScheme.error,
+                      ),
+                    );
+                  }
+                }
+              }
+            },
+            child: const Text(
+              'Delete Account',
               style: TextStyle(color: Colors.red),
             ),
           ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:afri_commerce/components/afri_empty_state.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/core/constants/app_constants.dart';
 
 class FaqItem {
   final String question;
@@ -139,7 +141,7 @@ class _HelpCentreScreenState extends State<HelpCentreScreen> {
       FaqItem(
         question: 'How do I delete my account?',
         answer:
-            'Contact our support team via the Help Centre chat to request account deletion.',
+            'You can delete your account in two ways:\n\n1. In the app: Go to Profile > Delete Account\n2. On the web: Visit ${AppConstants.accountDeletionUrl}\n\nDeleting your account permanently removes all your data. This action cannot be undone.',
         category: 'Account',
       ),
     ];
@@ -234,22 +236,10 @@ class _HelpCentreScreenState extends State<HelpCentreScreen> {
 
             // FAQs list
             if (_filteredFaqs.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(defaultPadding * 2),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.search_off,
-                      size: 60,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(height: defaultPadding),
-                    Text(
-                      'No results found',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                  ],
-                ),
+              AfriEmptyState(
+                icon: Icons.search_off,
+                title: 'No results found',
+                subtitle: 'Try a different search or topic',
               )
             else
               ListView.builder(

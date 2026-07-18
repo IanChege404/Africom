@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
 import 'package:afri_commerce/models/order_model.dart';
 import 'package:afri_commerce/models/cart_item_model.dart';
 import 'package:afri_commerce/models/address_model.dart';
+import 'package:afri_commerce/services/api_service.dart';
 
 class OrdersProvider extends ChangeNotifier {
   List<OrderModel> _orders = [];
   String _selectedStatus = 'All';
+  bool _isLoading = false;
+  String? _error;
+
+  static const String _storageKey = 'user_orders';
 
   List<OrderModel> get orders {
     if (_selectedStatus == 'All') {
@@ -14,10 +21,77 @@ class OrdersProvider extends ChangeNotifier {
     return _orders.where((order) => order.status == _selectedStatus).toList();
   }
 
+  List<OrderModel> get recentOrders =>
+      _orders.length > 5 ? _orders.take(5).toList() : _orders;
+
   String get selectedStatus => _selectedStatus;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
+
+  int get totalOrders => _orders.length;
+
+  int get pendingOrdersCount =>
+      _orders.where((order) => order.status == 'Processing').length;
 
   OrdersProvider() {
     _initializeMockData();
+    _loadPersistedOrders();
+  }
+
+  /// Load any locally-persisted orders (created via [createOrder]) and merge
+  /// them in front of the seeded mock data, newest first.
+  Future<void> _loadPersistedOrders() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ordersJson = prefs.getString(_storageKey);
+      if (ordersJson != null) {
+        final List<dynamic> decoded = jsonDecode(ordersJson);
+        final persisted = decoded
+            .map((item) => OrderModel.fromJson(item as Map<String, dynamic>))
+            .toList();
+        _orders.insertAll(0, persisted);
+        _orders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      }
+    } catch (e) {
+      debugPrint('Error loading persisted orders: $e');
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _savePersistedOrders() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ordersJson = jsonEncode(
+        _orders.map((order) => order.toJson()).toList(),
+      );
+      await prefs.setString(_storageKey, ordersJson);
+    } catch (e) {
+      debugPrint('Error saving persisted orders: $e');
+      _error = e.toString();
+    }
+  }
+
+  /// Create a new order (e.g. after checkout) and persist it locally.
+  Future<String> createOrder(OrderModel order) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      _orders.insert(0, order);
+      await _savePersistedOrders();
+      return order.orderId;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   void _initializeMockData() {
@@ -211,38 +285,63 @@ class OrdersProvider extends ChangeNotifier {
 
   /// Fetch all orders.
   Future<void> fetchOrders() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
     try {
       await Future.delayed(const Duration(milliseconds: 500));
-      notifyListeners();
     } catch (e) {
       debugPrint('Error fetching orders: $e');
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
   /// Update order status
   Future<void> updateOrderStatus(String orderId, String newStatus) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
     try {
       final index = _orders.indexWhere((o) => o.orderId == orderId);
       if (index != -1) {
         _orders[index] = _orders[index].copyWith(status: newStatus);
-        notifyListeners();
+        await _savePersistedOrders();
       }
     } catch (e) {
       debugPrint('Error updating order status: $e');
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
-  /// Cancel an order
+  /// Cancel an order. Only orders still in 'Processing' can be cancelled.
   Future<void> cancelOrder(String orderId) async {
+    _error = null;
     try {
-      await updateOrderStatus(orderId, 'Cancelled');
+      final order = getOrderById(orderId);
+      if (order != null && order.status == 'Processing') {
+        await updateOrderStatus(orderId, 'Cancelled');
+      }
     } catch (e) {
       debugPrint('Error cancelling order: $e');
+      _error = e.toString();
+      notifyListeners();
     }
   }
 
   /// Reorder - create a new order from existing order items
   Future<String?> reorder(String orderId) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
     try {
       final order = _orders.firstWhere((o) => o.orderId == orderId);
       final newOrderId = 'ORD-2024-${DateTime.now().millisecondsSinceEpoch}';
@@ -263,20 +362,27 @@ class OrdersProvider extends ChangeNotifier {
         cardLast4: order.cardLast4,
       );
       _orders.insert(0, newOrder);
-      notifyListeners();
       return newOrderId;
     } catch (e) {
       debugPrint('Error reordering: $e');
+      _error = e.toString();
       return null;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
   /// Return an order (create return request)
   Future<void> returnOrder(String orderId, String reason) async {
+    _error = null;
     try {
       debugPrint('Return request for $orderId: $reason');
     } catch (e) {
       debugPrint('Error returning order: $e');
+      _error = e.toString();
+    } finally {
+      notifyListeners();
     }
   }
 
@@ -325,6 +431,74 @@ class OrdersProvider extends ChangeNotifier {
           'color': const Color.fromARGB(255, 158, 158, 158),
           'bgColor': const Color.fromARGB(25, 158, 158, 158),
         };
+    }
+  }
+
+  Future<void> fetchOrdersFromAPI() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final response = await ApiService.get('/orders/user', requireAuth: true);
+      if (response is List) {
+        final orders = response as List<dynamic>;
+        _orders = orders.map((order) {
+          final orderMap = order as Map<String, dynamic>;
+          final createdAt = orderMap['createdAt'] != null
+              ? DateTime.parse(orderMap['createdAt'] as String)
+              : DateTime.now();
+          return OrderModel(
+            orderId: orderMap['id'] as String? ?? '',
+            cartItems: ((orderMap['items'] ?? []) as List<dynamic>)
+                .map<CartItem>((item) {
+              final itemMap = item as Map<String, dynamic>;
+              return CartItem(
+                id: itemMap['id'] as String? ?? '',
+                productId: itemMap['productId'] as String? ?? '',
+                name: itemMap['product']?['title'] as String? ?? 'Product',
+                image: itemMap['product']?['image'] as String? ?? '',
+                quantity: itemMap['quantity'] as int? ?? 1,
+                price: ((itemMap['price'] ?? 0) as num).toDouble(),
+              );
+            }).toList(),
+            subtotal: (((orderMap['subtotal'] ?? orderMap['totalAmount']) ?? 0)
+                    as num)
+                .toDouble(),
+            deliveryFee: (((orderMap['deliveryFee']) ?? 0) as num).toDouble(),
+            discount: (((orderMap['discount']) ?? 0) as num).toDouble(),
+            tax: (((orderMap['tax']) ?? 0) as num).toDouble(),
+            total:
+                (((orderMap['total'] ?? orderMap['totalAmount']) ?? 0) as num)
+                    .toDouble(),
+            status: orderMap['status'] as String? ?? 'pending',
+            deliveryAddress: AddressModel(
+              id: orderMap['addressId'] as String? ?? '',
+              fullName: orderMap['customerName'] as String? ?? '',
+              phone: orderMap['phone'] as String? ?? '',
+              country: 'Kenya',
+              region: orderMap['state'] as String? ?? '',
+              town: orderMap['city'] as String? ?? '',
+              street: orderMap['address'] as String? ?? '',
+              isDefault: false,
+              createdAt: createdAt,
+            ),
+            paymentMethod: orderMap['paymentMethod'] as String? ?? 'cod',
+            createdAt: createdAt,
+            estimatedDelivery: orderMap['estimatedDelivery'] != null
+                ? DateTime.parse(orderMap['estimatedDelivery'] as String)
+                : createdAt.add(const Duration(days: 3)),
+            paymentPhone: orderMap['paymentPhone'] as String?,
+            cardLast4: orderMap['cardLast4'] as String?,
+          );
+        }).toList();
+      }
+    } catch (e) {
+      debugPrint('Error fetching orders: $e');
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 }

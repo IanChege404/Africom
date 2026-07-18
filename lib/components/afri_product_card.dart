@@ -61,15 +61,22 @@ class AfriProductCard extends StatelessWidget {
             ],
           );
 
-    return InkWell(
+    final semanticLabel = '${data.title}, \$${data.price}';
+
+    return Semantics(
+      button: true,
+      label: semanticLabel,
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: SizedBox(
-            height: variant == AfriProductCardVariant.grid ? 220 : 110,
-            child: content,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: SizedBox(
+              height: variant == AfriProductCardVariant.grid ? 220 : 110,
+              child: content,
+            ),
           ),
         ),
       ),

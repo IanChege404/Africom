@@ -40,9 +40,13 @@ class NotificationModel {
 
 class NotificationProvider extends ChangeNotifier {
   final List<NotificationModel> _notifications = [];
+  bool _isLoading = false;
+  String? _error;
 
   List<NotificationModel> get notifications =>
       _notifications.where((n) => !n.isDismissed).toList();
+  bool get isLoading => _isLoading;
+  String? get error => _error;
 
   NotificationProvider() {
     _initializeMockData();
@@ -111,6 +115,10 @@ class NotificationProvider extends ChangeNotifier {
   }
 
   Future<void> _loadFromPreferences() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
     try {
       final prefs = await SharedPreferences.getInstance();
       final dismissedIds = prefs.getStringList('dismissed_notifications') ?? [];
@@ -122,6 +130,10 @@ class NotificationProvider extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('Error loading notifications from preferences: $e');
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
@@ -133,11 +145,13 @@ class NotificationProvider extends ChangeNotifier {
       await prefs.setStringList('dismissed_notifications', dismissedIds);
     } catch (e) {
       debugPrint('Error saving notifications to preferences: $e');
+      _error = e.toString();
     }
   }
 
   /// Dismiss a notification
   Future<void> dismissNotification(String id) async {
+    _error = null;
     try {
       final index = _notifications.indexWhere((n) => n.id == id);
       if (index != -1) {
@@ -147,6 +161,8 @@ class NotificationProvider extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('Error dismissing notification: $e');
+      _error = e.toString();
+      notifyListeners();
     }
   }
 
@@ -203,9 +219,19 @@ class NotificationProvider extends ChangeNotifier {
 
   /// Clear all notifications
   Future<void> clearAllNotifications() async {
-    _notifications.clear();
-    await _saveToPreferences();
+    _isLoading = true;
+    _error = null;
     notifyListeners();
+
+    try {
+      _notifications.clear();
+      await _saveToPreferences();
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
   /// Get notification count

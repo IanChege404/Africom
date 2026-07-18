@@ -73,6 +73,7 @@ class _BuyFullKitState extends State<BuyFullKit> {
               return Image.asset(
                 widget.images[index],
                 fit: BoxFit.cover,
+                excludeFromSemantics: true,
               );
             },
           ),
@@ -138,6 +139,7 @@ class _BuyFullKitState extends State<BuyFullKit> {
                                   Colors.white,
                                   BlendMode.srcIn,
                                 ),
+                                excludeFromSemantics: true,
                               ),
                             ),
                           ),
@@ -155,6 +157,7 @@ class _BuyFullKitState extends State<BuyFullKit> {
                                   primaryColor,
                                   BlendMode.srcIn,
                                 ),
+                                excludeFromSemantics: true,
                                 // height: 24,
                                 // width: 24,
                               ),

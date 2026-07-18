@@ -28,6 +28,7 @@ class BannerDiscountTag extends StatelessWidget {
             fit: BoxFit.fill,
             colorFilter:
                 const ColorFilter.mode(Colors.white70, BlendMode.srcIn),
+            excludeFromSemantics: true,
           ),
           Text(
             "$percentage%\noff",

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
-import 'package:country_code_picker/country_code_picker.dart';
+import 'package:afri_commerce/components/afri_country_picker.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/constants/country_dial_codes.dart';
 import 'package:afri_commerce/core/l10n/afri_localizations.dart';
 import 'package:afri_commerce/providers/auth_provider.dart';
 
@@ -12,11 +13,15 @@ class LogInForm extends StatefulWidget {
     required this.formKey,
     required this.phoneController,
     required this.passwordController,
+    required this.selectedCountryCode,
+    required this.onCountryCodeChanged,
   });
 
   final GlobalKey<FormState> formKey;
   final TextEditingController phoneController;
   final TextEditingController passwordController;
+  final String selectedCountryCode;
+  final Function(String) onCountryCodeChanged;
 
   @override
   State<LogInForm> createState() => _LogInFormState();
@@ -24,7 +29,6 @@ class LogInForm extends StatefulWidget {
 
 class _LogInFormState extends State<LogInForm> {
   bool _obscurePassword = true;
-  String _selectedCountryCode = '+255';
 
   @override
   Widget build(BuildContext context) {
@@ -38,32 +42,18 @@ class _LogInFormState extends State<LogInForm> {
               // Country Code Picker + Phone Number
               Row(
                 children: [
-                  Expanded(
-                    flex: 2,
-                    child: CountryCodePicker(
-                      onChanged: (CountryCode countryCode) {
-                        setState(() {
-                          _selectedCountryCode = countryCode.dialCode ?? '+255';
-                        });
-                        authProvider.setCountryCode(_selectedCountryCode);
-                      },
+                  SizedBox(
+                    width: 100,
+                    child: AfriCountryPicker(
                       initialSelection: 'TZ',
-                      favorite: const ['TZ', 'KE', 'UG'],
-                      showCountryOnly: false,
-                      showOnlyCountryWhenClosed: false,
-                      alignLeft: false,
-                      searchDecoration: InputDecoration(
-                        hintText: 'Search country',
-                        border: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(defaultBorderRadious),
-                        ),
-                      ),
+                      onChanged: (CountryDialCode country) {
+                        widget.onCountryCodeChanged(country.dialCode);
+                        authProvider.clearError();
+                      },
                     ),
                   ),
                   const SizedBox(width: defaultPadding / 2),
                   Expanded(
-                    flex: 3,
                     child: TextFormField(
                       controller: widget.phoneController,
                       validator: (value) {
@@ -80,7 +70,7 @@ class _LogInFormState extends State<LogInForm> {
                       decoration: InputDecoration(
                         hintText:
                             loc.phoneRequired.replaceAll(' is required', ''),
-                        prefixText: _selectedCountryCode,
+                        prefixText: widget.selectedCountryCode,
                         prefixIcon: const SizedBox(width: 0),
                         prefixStyle: Theme.of(context).textTheme.bodyMedium,
                       ),
@@ -112,6 +102,7 @@ class _LogInFormState extends State<LogInForm> {
                       "assets/icons/Lock.svg",
                       height: 24,
                       width: 24,
+                      excludeFromSemantics: true,
                       colorFilter: ColorFilter.mode(
                           Theme.of(context)
                               .textTheme
@@ -122,6 +113,8 @@ class _LogInFormState extends State<LogInForm> {
                     ),
                   ),
                   suffixIcon: IconButton(
+                    tooltip:
+                        _obscurePassword ? 'Show password' : 'Hide password',
                     icon: Icon(
                       _obscurePassword
                           ? Icons.visibility_off
@@ -143,12 +136,24 @@ class _LogInFormState extends State<LogInForm> {
               // Error message
               if (authProvider.error != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: defaultPadding / 2),
-                  child: Text(
-                    authProvider.error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                      fontSize: 12,
+                  padding: const EdgeInsets.only(top: defaultPadding),
+                  child: Container(
+                    padding: const EdgeInsets.all(defaultPadding / 2),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .error
+                          .withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(defaultBorderRadious),
+                      border: Border.all(
+                          color: Theme.of(context).colorScheme.error),
+                    ),
+                    child: Text(
+                      authProvider.error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                 ),

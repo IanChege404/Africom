@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:country_code_picker/country_code_picker.dart';
+import 'package:afri_commerce/components/afri_country_picker.dart';
 import 'package:afri_commerce/constants.dart';
+import 'package:afri_commerce/constants/country_dial_codes.dart';
 import 'package:afri_commerce/core/l10n/afri_localizations.dart';
 import 'package:afri_commerce/screens/auth/views/components/otp_input_field.dart';
 
@@ -121,15 +122,11 @@ class _PasswordRecoveryScreenState extends State<PasswordRecoveryScreen> {
             children: [
               Expanded(
                 flex: 2,
-                child: CountryCodePicker(
-                  onChanged: (countryCode) {
-                    _countryCode = countryCode.dialCode ?? '+255';
-                  },
+                child: AfriCountryPicker(
                   initialSelection: 'TZ',
-                  favorite: const ['TZ', 'KE', 'UG'],
-                  showCountryOnly: false,
-                  showOnlyCountryWhenClosed: false,
-                  alignLeft: false,
+                  onChanged: (CountryDialCode country) {
+                    _countryCode = country.dialCode;
+                  },
                 ),
               ),
               const SizedBox(width: defaultPadding / 2),
